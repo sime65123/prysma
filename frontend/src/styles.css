@@ -1,0 +1,577 @@
+/* ==========================================================================
+   Prysma : style Liquid Glass
+   Thèmes : clair et sombre selon le système, ou forcé via <html data-theme>.
+   ========================================================================== */
+
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif;
+
+  --violet: #7c5cff;
+  --cyan: #35c6f0;
+  --amber: #ffb84d;
+  --rose: #ff6b9a;
+  --beam-1: var(--violet);
+  --beam-2: var(--cyan);
+  --beam-3: var(--amber);
+  --beam-4: var(--rose);
+
+  /* Thème clair */
+  --bg: #eaeef7;
+  --ink: #0f1530;
+  --ink-soft: #4a5170;
+  --accent: #5b3fe0;
+  --glass-bg: rgba(255, 255, 255, 0.52);
+  --glass-hi: rgba(255, 255, 255, 0.9);
+  --glass-edge: rgba(255, 255, 255, 0.55);
+  --glass-shadow: rgba(40, 50, 110, 0.28);
+  --glass-solid: rgba(246, 248, 253, 0.94);
+  --prism-edge: rgba(55, 65, 120, 0.5);
+  --beam-in: rgba(70, 80, 140, 0.55);
+  --blob-a: rgba(124, 92, 255, 0.34);
+  --blob-b: rgba(53, 198, 240, 0.34);
+  --blob-c: rgba(255, 107, 154, 0.26);
+  --blob-d: rgba(255, 184, 77, 0.3);
+  --ok: #138a52;
+  --bad: #c2294a;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1020;
+    --ink: #eef1fb;
+    --ink-soft: #a6aecb;
+    --accent: #a794ff;
+    --glass-bg: rgba(28, 34, 66, 0.5);
+    --glass-hi: rgba(255, 255, 255, 0.22);
+    --glass-edge: rgba(255, 255, 255, 0.12);
+    --glass-shadow: rgba(0, 0, 0, 0.55);
+    --glass-solid: rgba(20, 25, 50, 0.94);
+    --prism-edge: rgba(255, 255, 255, 0.72);
+    --beam-in: rgba(255, 255, 255, 0.85);
+    --blob-a: rgba(124, 92, 255, 0.42);
+    --blob-b: rgba(53, 198, 240, 0.26);
+    --blob-c: rgba(255, 107, 154, 0.22);
+    --blob-d: rgba(255, 184, 77, 0.16);
+    --ok: #4fd18c;
+    --bad: #ff7a93;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0b1020;
+  --ink: #eef1fb;
+  --ink-soft: #a6aecb;
+  --accent: #a794ff;
+  --glass-bg: rgba(28, 34, 66, 0.5);
+  --glass-hi: rgba(255, 255, 255, 0.22);
+  --glass-edge: rgba(255, 255, 255, 0.12);
+  --glass-shadow: rgba(0, 0, 0, 0.55);
+  --glass-solid: rgba(20, 25, 50, 0.94);
+  --prism-edge: rgba(255, 255, 255, 0.72);
+  --beam-in: rgba(255, 255, 255, 0.85);
+  --blob-a: rgba(124, 92, 255, 0.42);
+  --blob-b: rgba(53, 198, 240, 0.26);
+  --blob-c: rgba(255, 107, 154, 0.22);
+  --blob-d: rgba(255, 184, 77, 0.16);
+  --ok: #4fd18c;
+  --bad: #ff7a93;
+  color-scheme: dark;
+}
+
+/* --- Base ---------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background-color: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Les verres ont besoin de couleur derrière eux pour réfracter quelque chose.
+   Calque fixe plutôt que background-attachment: fixed, ignoré par Safari iOS. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(60rem 40rem at 8% -10%, var(--blob-a), transparent 60%),
+    radial-gradient(50rem 36rem at 105% 5%, var(--blob-b), transparent 60%),
+    radial-gradient(46rem 34rem at 95% 105%, var(--blob-c), transparent 60%),
+    radial-gradient(40rem 30rem at -5% 100%, var(--blob-d), transparent 60%);
+  pointer-events: none;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+/* --- Verre --------------------------------------------------------------- */
+
+.glass,
+.steps-wrap {
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, var(--glass-hi), transparent 42%),
+    var(--glass-bg);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    inset 0 0 0 1px var(--glass-edge),
+    0 22px 44px -22px var(--glass-shadow);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .steps-wrap {
+    background: var(--glass-solid);
+  }
+}
+
+/* --- Structure ----------------------------------------------------------- */
+
+.shell {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 16px calc(112px + env(safe-area-inset-bottom));
+}
+
+.main {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+.sidebar {
+  display: none;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-name {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.mobilebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 22px;
+}
+
+.mobilebar-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* --- Contrôles ----------------------------------------------------------- */
+
+.pill,
+.btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  font-size: 0.875rem;
+  font-weight: 560;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.pill:hover,
+.btn:hover {
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.seg button {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--glass-solid);
+  color: var(--ink);
+  box-shadow: 0 1px 4px var(--glass-shadow);
+}
+
+/* --- Navigation latérale (ordinateur) ------------------------------------ */
+
+.nav {
+  display: grid;
+  gap: 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  font-weight: 560;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-item svg,
+.tab svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-item[aria-current="page"] {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+}
+
+.nav-item[aria-disabled="true"] {
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.nav-text {
+  flex: 1;
+}
+
+.soon {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  font-size: 0.75rem;
+  font-weight: 560;
+  color: var(--ink-soft);
+}
+
+/* --- Barre d'onglets flottante (mobile) ---------------------------------- */
+
+.tabbar {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 6px;
+  border-radius: 28px;
+}
+
+.tab {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 52px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.tab[aria-current="page"] {
+  background: color-mix(in srgb, var(--ink) 11%, transparent);
+  color: var(--ink);
+}
+
+.tab[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* --- Héros --------------------------------------------------------------- */
+
+.hero {
+  display: grid;
+  gap: 8px;
+  padding: 28px 22px 18px;
+  overflow: hidden;
+}
+
+.hero h1 {
+  max-width: 16ch;
+  font-size: clamp(2rem, 7.4vw, 3.5rem);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.hero p {
+  max-width: 42ch;
+  margin-top: 14px;
+  font-size: 1.0625rem;
+  color: var(--ink-soft);
+}
+
+.prism {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  justify-self: center;
+  overflow: visible;
+}
+
+.prism-body {
+  filter: drop-shadow(0 12px 22px var(--glass-shadow));
+}
+
+.prism-edge {
+  stroke: var(--prism-edge);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.prism-shine {
+  stroke-width: 3;
+  opacity: 0.7;
+}
+
+.beam {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) forwards;
+}
+
+.beam-in {
+  stroke: var(--beam-in);
+  animation-delay: 0.1s;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* --- Étapes -------------------------------------------------------------- */
+
+.steps-wrap {
+  padding: 22px;
+}
+
+.section-title {
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.steps {
+  display: grid;
+  gap: 20px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  padding-left: 14px;
+  border-left: 3px solid var(--step-color);
+}
+
+.step-1 { --step-color: var(--beam-1); }
+.step-2 { --step-color: var(--beam-2); }
+.step-3 { --step-color: var(--beam-3); }
+.step-4 { --step-color: var(--beam-4); }
+
+.step h3 {
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.step p {
+  margin-top: 4px;
+  max-width: 34ch;
+  color: var(--ink-soft);
+}
+
+/* --- État de l'API ------------------------------------------------------- */
+
+.api {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 20px 22px;
+}
+
+.api-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.api-msg {
+  max-width: 60ch;
+  color: var(--ink-soft);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+}
+
+.dot-ok { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent); }
+.dot-error { background: var(--bad); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 25%, transparent); }
+
+.footnote {
+  padding: 4px 8px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+/* --- Tablette --------------------------------------------------------------- */
+
+@media (min-width: 640px) {
+  .steps {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px 28px;
+  }
+}
+
+/* --- Ordinateur ------------------------------------------------------------- */
+
+@media (min-width: 960px) {
+  .shell {
+    grid-template-columns: 252px minmax(0, 1fr);
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .tabbar,
+  .mobilebar {
+    display: none;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    height: calc(100dvh - 40px);
+    padding: 22px 14px 18px;
+  }
+
+  .brand {
+    padding: 0 8px;
+  }
+
+  .sidebar-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding: 0 6px;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: 16px;
+    padding: 44px 40px 36px;
+  }
+
+  .steps-wrap {
+    padding: 28px 32px;
+  }
+
+  .steps {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 28px;
+  }
+}
+
+/* --- Mouvement réduit ------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .beam {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .pill,
+  .btn {
+    transition: none;
+  }
+}
