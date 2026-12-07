@@ -58,6 +58,12 @@ python manage.py runserver
 
 Si PowerShell refuse d'activer l'environnement, exécutez une fois `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, puis recommencez.
 
+> **Mise à jour depuis une version précédente** : le modèle d'utilisateur a changé. Si vous aviez déjà lancé le projet, supprimez l'ancienne base locale (`del backend\db.sqlite3` sous Windows, `rm backend/db.sqlite3` sous Mac/Linux), puis relancez `python manage.py migrate`. Elle ne contient que des données de test.
+
+**Inscription et e-mails en local** : à l'inscription, Prysma envoie un code à 6 chiffres. En développement, aucun e-mail réel n'est envoyé : le code s'affiche dans le terminal du back-end (cherchez « Votre code Prysma »). Un vrai service d'envoi sera branché lors de la mise en ligne.
+
+**Connexion Google** (facultative) : le bouton n'apparaît que si vous renseignez un identifiant Google, voir [docs/google-signin.md](docs/google-signin.md).
+
 Vérification : ouvrez <http://localhost:8000/api/health/>. Vous devez voir `{"status":"ok","service":"prysma-api"}`.
 
 ### 3. Lancer le front-end (terminal n° 2)
@@ -105,6 +111,7 @@ Les mêmes vérifications tournent automatiquement sur GitHub à chaque modifica
 | Pastille rouge « L'API ne répond pas » | Le back-end n'est pas lancé | Lancer `python manage.py runserver` dans `backend/` |
 | `ImproperlyConfigured` au démarrage | Le fichier `.env` manque ou est mal copié | Refaire la copie de `.env.example` en `.env` |
 | Le port 8000 ou 5173 est déjà utilisé | Un autre programme l'occupe | Fermer l'ancien terminal, ou lancer `python manage.py runserver 8001` et `VITE_API_PROXY=http://localhost:8001 npm run dev` |
+| Pas d'e-mail avec le code | Normal en local : le code est affiché dans le terminal du back-end | Le copier depuis ce terminal |
 | `python` introuvable sur Windows | Python absent du PATH | Réinstaller Python en cochant « Add python.exe to PATH » |
 
 ## Feuille de route
