@@ -40,12 +40,14 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "core",
+    "accounts",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -71,6 +73,9 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = "config.wsgi.application"
+
+# Modèle utilisateur personnalisé (connexion par e-mail). À définir avant la première migration.
+AUTH_USER_MODEL = "accounts.User"
 
 # Base de données : SQLite en local, PostgreSQL (Supabase) via DATABASE_URL.
 # `or` plutôt qu'un défaut : une variable présente mais vide (cas du .env copié
@@ -103,11 +108,16 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # API REST : accès refusé par défaut, ouvert explicitement route par route.
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.SessionAuthentication",
+        "accounts.authentication.SessionAuth401",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    # Limite les essais de connexion / d'inscription (par adresse IP).
+    "DEFAULT_THROTTLE_RATES": {"auth": os.getenv("AUTH_THROTTLE_RATE", "10/min")},
+    # Nombre de proxys de confiance devant l'API (0 = aucun : on lit l'IP directe).
+    # Derrière un hébergeur, mettre 1 ; sinon l'IP pourrait être falsifiée.
+    "NUM_PROXIES": int(os.getenv("NUM_PROXIES", "0")),
 }
 
 # Cookies de session et CSRF : HttpOnly, SameSite, Secure hors développement.
@@ -126,3 +136,27 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+
+
+# --- E-mail ---------------------------------------------------------------
+# En local, les e-mails s'affichent dans le terminal (aucun service à configurer).
+# Pour envoyer de vrais e-mails, renseigner EMAIL_BACKEND et les variables EMAIL_*.
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = os.getenv("EMAIL_HOST", "")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "1") == "1"
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Prysma <no-reply@localhost>")
+
+# --- Code de vérification de l'e-mail -------------------------------------
+EMAIL_CODE_TTL_MINUTES = int(os.getenv("EMAIL_CODE_TTL_MINUTES", "10"))  # validité d'un code
+EMAIL_CODE_MAX_ATTEMPTS = int(os.getenv("EMAIL_CODE_MAX_ATTEMPTS", "5"))  # essais par code
+EMAIL_RESEND_SECONDS = int(os.getenv("EMAIL_RESEND_SECONDS", "60"))  # délai entre deux envois
+EMAIL_SENDS_PER_HOUR = int(os.getenv("EMAIL_SENDS_PER_HOUR", "3"))  # plafond par adresse
+EMAIL_SENDS_PER_DAY = int(os.getenv("EMAIL_SENDS_PER_DAY", "6"))
+
+# --- Connexion avec Google ------------------------------------------------
+# Identifiant client OAuth (console Google Cloud). Vide = bouton Google désactivé.
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
