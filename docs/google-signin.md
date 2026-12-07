@@ -26,6 +26,14 @@ VITE_GOOGLE_CLIENT_ID=votre-id.apps.googleusercontent.com
 
 Redémarrez les deux serveurs. Le bouton « Continuer avec Google » apparaît sur les pages de connexion et d'inscription.
 
+## Mode Test ou Production
+
+En mode **Test**, seules les adresses ajoutées comme « utilisateurs de test » peuvent se connecter avec Google (100 maximum). C'est suffisant pour développer. Avant d'ouvrir le site au public, passez l'application en **Production** (écran de consentement > Audience > **Publier l'application**) : tout le monde pourra alors se connecter. Prysma ne demande que l'e-mail, le nom et le profil de base, des autorisations non sensibles : la publication est immédiate, sans examen par Google. Il faudra juste ajouter l'adresse du site en ligne dans les origines autorisées.
+
+## Identifiant du projet actuel
+
+L'ID client de développement est déjà renseigné dans `backend/.env.example` et `frontend/.env.example`. Ce n'est pas un secret (il est visible dans le navigateur de toute façon), donc le garder dans le dépôt est sans risque.
+
 ## Comportement
 
 - Google confirme lui-même l'adresse e-mail : aucun code n'est demandé. Une adresse non vérifiée par Google est refusée.
