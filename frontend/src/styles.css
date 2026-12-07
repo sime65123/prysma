@@ -31,6 +31,11 @@
   --blob-b: rgba(53, 198, 240, 0.34);
   --blob-c: rgba(255, 107, 154, 0.26);
   --blob-d: rgba(255, 184, 77, 0.3);
+  --seg-thumb: rgba(255, 255, 255, 0.96);
+  --shard-fill: rgba(255, 255, 255, 0.5);
+  --shard-edge: rgba(90, 100, 170, 0.34);
+  --ribbon-o: 0.2;
+  --rule: color-mix(in srgb, var(--ink) 16%, transparent);
   --ok: #138a52;
   --bad: #c2294a;
   color-scheme: light;
@@ -53,6 +58,10 @@
     --blob-b: rgba(53, 198, 240, 0.26);
     --blob-c: rgba(255, 107, 154, 0.22);
     --blob-d: rgba(255, 184, 77, 0.16);
+    --seg-thumb: rgba(255, 255, 255, 0.17);
+    --shard-fill: rgba(255, 255, 255, 0.06);
+    --shard-edge: rgba(255, 255, 255, 0.26);
+    --ribbon-o: 0.15;
     --ok: #4fd18c;
     --bad: #ff7a93;
     color-scheme: dark;
@@ -75,6 +84,10 @@
   --blob-b: rgba(53, 198, 240, 0.26);
   --blob-c: rgba(255, 107, 154, 0.22);
   --blob-d: rgba(255, 184, 77, 0.16);
+  --seg-thumb: rgba(255, 255, 255, 0.17);
+  --shard-fill: rgba(255, 255, 255, 0.06);
+  --shard-edge: rgba(255, 255, 255, 0.26);
+  --ribbon-o: 0.15;
   --ok: #4fd18c;
   --bad: #ff7a93;
   color-scheme: dark;
@@ -101,21 +114,6 @@ body {
   color: var(--ink);
   background-color: var(--bg);
   -webkit-font-smoothing: antialiased;
-}
-
-/* Les verres ont besoin de couleur derrière eux pour réfracter quelque chose.
-   Calque fixe plutôt que background-attachment: fixed, ignoré par Safari iOS. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    radial-gradient(60rem 40rem at 8% -10%, var(--blob-a), transparent 60%),
-    radial-gradient(50rem 36rem at 105% 5%, var(--blob-b), transparent 60%),
-    radial-gradient(46rem 34rem at 95% 105%, var(--blob-c), transparent 60%),
-    radial-gradient(40rem 30rem at -5% 100%, var(--blob-d), transparent 60%);
-  pointer-events: none;
 }
 
 h1,
@@ -159,23 +157,111 @@ button {
   }
 }
 
+/* --- Fond animé ---------------------------------------------------------- */
+
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.orb {
+  position: absolute;
+  width: 56vmax;
+  height: 56vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--c) 0%, transparent 66%);
+  will-change: transform;
+}
+
+.orb-a { --c: var(--blob-a); left: -14vmax; top: -18vmax; animation: drift-a 24s ease-in-out infinite alternate; }
+.orb-b { --c: var(--blob-b); right: -18vmax; top: -14vmax; animation: drift-b 30s ease-in-out infinite alternate; }
+.orb-c { --c: var(--blob-c); right: -14vmax; bottom: -22vmax; animation: drift-c 27s ease-in-out infinite alternate; }
+.orb-d { --c: var(--blob-d); left: -18vmax; bottom: -20vmax; animation: drift-d 33s ease-in-out infinite alternate; }
+
+@keyframes drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(30vmax, 18vmax, 0) scale(1.18); }
+}
+@keyframes drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to { transform: translate3d(-26vmax, 24vmax, 0) scale(0.9); }
+}
+@keyframes drift-c {
+  from { transform: translate3d(0, 0, 0) scale(0.95); }
+  to { transform: translate3d(-24vmax, -20vmax, 0) scale(1.2); }
+}
+@keyframes drift-d {
+  from { transform: translate3d(0, 0, 0) scale(1.1); }
+  to { transform: translate3d(28vmax, -16vmax, 0) scale(0.92); }
+}
+
+/* Ruban de spectre : un voile de lumière qui balaie lentement la page. */
+.ribbon {
+  position: absolute;
+  left: -20%;
+  top: 36%;
+  width: 140%;
+  height: 22vmax;
+  background: linear-gradient(90deg, transparent 0%, var(--beam-1) 22%, var(--beam-2) 42%, var(--beam-3) 62%, var(--beam-4) 80%, transparent 100%);
+  opacity: var(--ribbon-o);
+  filter: blur(64px);
+  transform: rotate(-14deg);
+  animation: sweep 22s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes sweep {
+  from { transform: translate3d(-6%, -10%, 0) rotate(-14deg) scaleY(0.8); }
+  to { transform: translate3d(6%, 12%, 0) rotate(-8deg) scaleY(1.15); }
+}
+
+/* Éclats de prisme qui flottent. */
+.shard {
+  position: absolute;
+  fill: var(--shard-fill);
+  stroke: var(--shard-edge);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  transform: rotate(var(--r));
+  animation: float 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes float {
+  0%,
+  100% { transform: translate3d(0, 0, 0) rotate(var(--r)); }
+  50% { transform: translate3d(2.4vmax, -5vmax, 0) rotate(calc(var(--r) + 26deg)); }
+}
+
 /* --- Structure ----------------------------------------------------------- */
 
 .shell {
+  --side: 252px;
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
-  max-width: 1280px;
-  margin: 0 auto;
   padding: 16px 16px calc(112px + env(safe-area-inset-bottom));
 }
 
 .main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "bar" "hero" "steps" "road" "api" "foot";
   gap: 16px;
   align-content: start;
+  align-items: start;
   min-width: 0;
 }
+
+.mobilebar { grid-area: bar; }
+.hero { grid-area: hero; }
+.steps-wrap { grid-area: steps; }
+.roadmap { grid-area: road; }
+.api { grid-area: api; }
+.footnote { grid-area: foot; }
 
 .sidebar {
   display: none;
@@ -185,6 +271,7 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .brand-name {
@@ -205,12 +292,24 @@ button {
 .mobilebar-tools {
   display: flex;
   align-items: center;
+  gap: 6px;
+}
+
+/* Barre du haut compacte : le nom reste lisible à côté des deux sélecteurs. */
+.mobilebar .brand {
+  flex: none;
   gap: 8px;
+}
+
+.mobilebar .seg button {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0 6px;
+  font-size: 0.75rem;
 }
 
 /* --- Contrôles ----------------------------------------------------------- */
 
-.pill,
 .btn {
   min-height: 36px;
   padding: 0 14px;
@@ -223,34 +322,96 @@ button {
   transition: background 0.15s;
 }
 
-.pill:hover,
 .btn:hover {
   background: color-mix(in srgb, var(--ink) 15%, transparent);
 }
 
+/* Sélecteur à pastille de verre (langue, thème). */
 .seg {
-  display: inline-flex;
-  padding: 3px;
+  --pad: 3px;
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: var(--pad);
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink) 9%, transparent);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
 }
 
 .seg button {
-  min-height: 30px;
-  padding: 0 12px;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  min-height: 32px;
+  padding: 0 10px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--ink-soft);
   cursor: pointer;
+  transition: color 0.25s;
 }
 
 .seg button[aria-pressed="true"] {
-  background: var(--glass-solid);
   color: var(--ink);
-  box-shadow: 0 1px 4px var(--glass-shadow);
+}
+
+.seg-icon {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.seg-thumb {
+  position: absolute;
+  top: var(--pad);
+  bottom: var(--pad);
+  left: var(--pad);
+  width: calc((100% - 2 * var(--pad)) / var(--n));
+  border-radius: 999px;
+  pointer-events: none;
+  transform: translateX(calc(var(--i) * 100%));
+  /* Ressort : la pastille dépasse légèrement sa cible puis se pose. */
+  transition: transform 0.6s cubic-bezier(0.34, 1.5, 0.5, 1);
+}
+
+.seg-thumb-in {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--seg-thumb);
+  box-shadow:
+    0 2px 8px var(--glass-shadow),
+    inset 0 1px 0 var(--glass-hi);
+}
+
+/* Pendant le déplacement, la pastille s'étire puis se resserre, comme du verre liquide. */
+.seg-thumb-in.squash {
+  animation: squash 0.6s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+@keyframes squash {
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(1.3, 0.82); }
+  65% { transform: scale(0.97, 1.07); }
+  100% { transform: scale(1, 1); }
+}
+
+@keyframes squash-v {
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(0.82, 1.3); }
+  65% { transform: scale(1.07, 0.97); }
+  100% { transform: scale(1, 1); }
 }
 
 /* --- Navigation latérale (ordinateur) ------------------------------------ */
@@ -273,6 +434,7 @@ button {
   font-weight: 560;
   text-align: left;
   cursor: pointer;
+  transition: padding 0.45s cubic-bezier(0.3, 0.9, 0.2, 1), gap 0.45s cubic-bezier(0.3, 0.9, 0.2, 1);
 }
 
 .nav-item svg,
@@ -297,6 +459,15 @@ button {
   cursor: default;
 }
 
+.nav-text,
+.soon,
+.brand-name {
+  max-width: 200px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: opacity 0.22s, max-width 0.45s cubic-bezier(0.3, 0.9, 0.2, 1), padding 0.45s cubic-bezier(0.3, 0.9, 0.2, 1);
+}
+
 .nav-text {
   flex: 1;
 }
@@ -308,6 +479,41 @@ button {
   font-size: 0.75rem;
   font-weight: 560;
   color: var(--ink-soft);
+}
+
+.collapse-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.collapse-btn:hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  color: var(--ink);
+}
+
+.collapse-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chev {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.45s cubic-bezier(0.3, 0.9, 0.2, 1);
 }
 
 /* --- Barre d'onglets flottante (mobile) ---------------------------------- */
@@ -378,7 +584,7 @@ button {
 
 .prism {
   width: 100%;
-  max-width: 560px;
+  max-width: 720px;
   height: auto;
   justify-self: center;
   overflow: visible;
@@ -397,27 +603,37 @@ button {
 
 .prism-shine {
   stroke-width: 3;
-  opacity: 0.7;
+  animation: shine 6s ease-in-out infinite;
 }
 
+/* Les faisceaux se dessinent, restent affichés, s'effacent, et le cycle
+   recommence toutes les 6 secondes. Les délais (inline) décalent chaque faisceau. */
 .beam {
   fill: none;
   stroke-width: 4;
   stroke-linecap: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: draw 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) forwards;
+  animation: beam-loop 6s cubic-bezier(0.3, 0.7, 0.2, 1) infinite both;
 }
 
 .beam-in {
   stroke: var(--beam-in);
-  animation-delay: 0.1s;
 }
 
-@keyframes draw {
-  to {
-    stroke-dashoffset: 0;
-  }
+@keyframes beam-loop {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  16% { stroke-dashoffset: 0; opacity: 1; }
+  84% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes shine {
+  0%,
+  8% { opacity: 0.3; }
+  24% { opacity: 1; }
+  60% { opacity: 0.45; }
+  100% { opacity: 0.3; }
 }
 
 /* --- Étapes -------------------------------------------------------------- */
@@ -461,6 +677,92 @@ button {
   color: var(--ink-soft);
 }
 
+/* --- Avancement ---------------------------------------------------------- */
+
+.roadmap {
+  padding: 22px;
+}
+
+.road-text {
+  margin-top: 4px;
+  color: var(--ink-soft);
+}
+
+.phases {
+  display: grid;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+}
+
+/* Trait qui relie les points d'une phase à la suivante. */
+.phase:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 2px;
+  height: 100%;
+  background: var(--rule);
+}
+
+.phase-done:not(:last-child)::after {
+  background: var(--ok);
+}
+
+.phase-dot {
+  position: relative;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--rule);
+  border-radius: 50%;
+  background: var(--glass-solid);
+}
+
+.phase-done .phase-dot {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.phase-current .phase-dot {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.phase-name {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.phase-done .phase-name,
+.phase-current .phase-name {
+  color: var(--ink);
+}
+
+.phase-current .phase-name {
+  font-weight: 650;
+}
+
+.phase-state {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.phase-current .phase-state {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 /* --- État de l'API ------------------------------------------------------- */
 
 .api {
@@ -499,6 +801,24 @@ button {
   color: var(--ink-soft);
 }
 
+/* --- Changement de langue : les textes se refont une beauté en fondu flou ---- */
+
+@keyframes swap-a {
+  from { opacity: 0; filter: blur(8px); transform: translateY(6px); }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
+@keyframes swap-b {
+  from { opacity: 0; filter: blur(8px); transform: translateY(6px); }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
+
+[data-swap="a"] :is(.hero h1, .hero p, .section-title, .step h3, .step p, .road-text, .phase-name, .phase-state, .api-title, .api-msg, .footnote, .nav-text, .soon, .tab span) {
+  animation: swap-a 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+[data-swap="b"] :is(.hero h1, .hero p, .section-title, .step h3, .step p, .road-text, .phase-name, .phase-state, .api-title, .api-msg, .footnote, .nav-text, .soon, .tab span) {
+  animation: swap-b 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
 /* --- Tablette --------------------------------------------------------------- */
 
 @media (min-width: 640px) {
@@ -512,14 +832,23 @@ button {
 
 @media (min-width: 960px) {
   .shell {
-    grid-template-columns: 252px minmax(0, 1fr);
+    grid-template-columns: var(--side) minmax(0, 1fr);
     gap: 20px;
     padding: 20px;
+    transition: grid-template-columns 0.5s cubic-bezier(0.3, 0.9, 0.2, 1);
+  }
+
+  .shell[data-collapsed="true"] {
+    --side: 84px;
   }
 
   .tabbar,
   .mobilebar {
     display: none;
+  }
+
+  .main {
+    grid-template-areas: "hero" "steps" "road" "api" "foot";
   }
 
   .sidebar {
@@ -530,26 +859,35 @@ button {
     gap: 28px;
     height: calc(100dvh - 40px);
     padding: 22px 14px 18px;
+    overflow: hidden;
   }
 
-  .brand {
-    padding: 0 8px;
+  .side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 0 0 8px;
   }
 
   .sidebar-foot {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
     margin-top: auto;
     padding: 0 6px;
   }
 
   .hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
     align-items: center;
     gap: 16px;
-    padding: 44px 40px 36px;
+    padding: 44px 44px 36px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.6rem, 1.2rem + 2.6vw, 4.6rem);
   }
 
   .steps-wrap {
@@ -560,18 +898,111 @@ button {
     grid-template-columns: repeat(4, 1fr);
     gap: 28px;
   }
+
+  /* Barre réduite : seules les icônes restent visibles. */
+  .shell[data-collapsed="true"] .sidebar {
+    padding-inline: 12px;
+  }
+
+  .shell[data-collapsed="true"] .side-head {
+    flex-direction: column;
+    gap: 14px;
+    padding: 0;
+  }
+
+  .shell[data-collapsed="true"] .brand {
+    gap: 0;
+  }
+
+  .shell[data-collapsed="true"] .brand-name,
+  .shell[data-collapsed="true"] .nav-text,
+  .shell[data-collapsed="true"] .soon {
+    max-width: 0;
+    padding-inline: 0;
+    opacity: 0;
+  }
+
+  .shell[data-collapsed="true"] .nav-item {
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+
+  .shell[data-collapsed="true"] .chev {
+    transform: rotate(180deg);
+  }
+
+  .shell[data-collapsed="true"] .sidebar-foot {
+    align-items: center;
+    padding: 0;
+  }
+
+  /* Les sélecteurs passent à la verticale dans la barre réduite. */
+  .shell[data-collapsed="true"] .sidebar .seg {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    border-radius: 20px;
+  }
+
+  .shell[data-collapsed="true"] .sidebar .seg-thumb {
+    top: var(--pad);
+    right: var(--pad);
+    bottom: auto;
+    width: auto;
+    height: calc((100% - 2 * var(--pad)) / var(--n));
+    border-radius: 17px;
+    transform: translateY(calc(var(--i) * 100%));
+  }
+
+  .shell[data-collapsed="true"] .sidebar .seg-thumb-in.squash {
+    animation-name: squash-v;
+  }
+}
+
+/* --- Grand écran : le contenu s'étale sur deux colonnes ---------------------- */
+
+@media (min-width: 1280px) {
+  .main {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 26vw);
+    grid-template-areas:
+      "hero hero"
+      "steps road"
+      "api road"
+      "foot foot";
+    /* La ligne « api » absorbe la hauteur du parcours : les étapes et l'API restent collées. */
+    grid-template-rows: auto auto 1fr auto;
+  }
+
+  .roadmap {
+    align-self: stretch;
+  }
 }
 
 /* --- Mouvement réduit ------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
+  .orb,
+  .ribbon,
+  .shard,
+  .prism-shine,
+  .seg-thumb-in.squash,
+  [data-swap] * {
+    animation: none !important;
+  }
+
   .beam {
     animation: none;
     stroke-dashoffset: 0;
   }
 
-  .pill,
+  .seg-thumb,
+  .shell,
+  .nav-item,
+  .nav-text,
+  .soon,
+  .brand-name,
+  .chev,
   .btn {
-    transition: none;
+    transition: none !important;
   }
 }

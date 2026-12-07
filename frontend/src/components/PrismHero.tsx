@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 /**
  * Un rayon blanc entre dans le prisme et ressort en quatre faisceaux :
  * un par étape du produit (importer, nettoyer, visualiser, modéliser).
- * Le tracé s'anime une seule fois au chargement (désactivé si l'utilisateur
- * demande moins de mouvement, voir styles.css).
+ * Le tracé se rejoue toutes les 6 secondes (boucle CSS, voir styles.css) et
+ * s'arrête si l'utilisateur demande moins de mouvement.
  */
 const BEAMS = [
   { y: 52, color: "var(--beam-1)" },
@@ -25,7 +25,7 @@ export default function PrismHero() {
       </defs>
       <path className="beam beam-in" d="M8 168 L128 140" pathLength={1} />
       {BEAMS.map((b, i) => (
-        <path key={i} className="beam beam-out" style={{ stroke: b.color, animationDelay: `${0.5 + i * 0.12}s` }} d={`M198 140 L470 ${b.y}`} pathLength={1} />
+        <path key={i} className="beam beam-out" style={{ stroke: b.color, animationDelay: `${0.7 + i * 0.14}s` }} d={`M198 140 L470 ${b.y}`} pathLength={1} />
       ))}
       <path className="prism-body" d="M160 34 78 246H242Z" fill="url(#prism-fill)" />
       <path className="prism-edge" d="M160 34 78 246H242Z" fill="none" />
