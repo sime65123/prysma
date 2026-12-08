@@ -55,6 +55,8 @@ class Dataset(models.Model):
     n_rows = models.PositiveIntegerField(default=0)
     n_cols = models.PositiveIntegerField(default=0)
     profile = models.JSONField(null=True, blank=True)
+    # Profil et suggestions du tableau APRÈS nettoyage (recalculés à chaque changement d'étapes).
+    clean_state = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     last_used_at = models.DateTimeField(default=timezone.now)
 
@@ -67,3 +69,18 @@ class Dataset(models.Model):
     def delete_file(self) -> None:
         if self.file:
             self.file.delete(save=False)
+
+
+class CleaningStep(models.Model):
+    """Une étape de nettoyage. L'ordre des étapes est l'historique : le fichier d'origine n'est jamais modifié."""
+
+    dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="steps")
+    order = models.PositiveIntegerField()
+    op = models.CharField(max_length=40)
+    params = models.JSONField(default=dict)
+    summary = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order"]
+        constraints = [models.UniqueConstraint(fields=["dataset", "order"], name="unique_step_order")]

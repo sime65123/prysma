@@ -40,6 +40,20 @@ def _is_datetime_like(values: pd.Series) -> bool:
     return parsed.notna().mean() >= 0.9
 
 
+THOUSANDS = re.compile(r"^-?\d{1,3}([ \u00a0]\d{3})+([.,]\d+)?$")
+
+
+def parse_numbers(text: pd.Series) -> pd.Series:
+    """Texte -> nombres. Accepte la virgule décimale et l'espace comme séparateur de milliers (« 1 250,5 »).
+
+    Un espace n'est retiré que s'il sépare des groupes de 3 chiffres : « 655 12 34 56 » (téléphone) reste du texte.
+    """
+    t = text.astype(str).str.strip()
+    grouped = t.str.match(THOUSANDS)
+    t = t.where(~grouped, t.str.replace(r"[ \u00a0]", "", regex=True))
+    return pd.to_numeric(t.str.replace(",", ".", regex=False), errors="coerce")
+
+
 def infer_kind(s: pd.Series) -> tuple[str, pd.Series]:
     """Renvoie (type, série convertie). Types : empty, boolean, numeric, datetime, categorical, text."""
     non_null = s.dropna()
@@ -56,9 +70,9 @@ def infer_kind(s: pd.Series) -> tuple[str, pd.Series]:
     if lowered <= {"true", "false", "vrai", "faux", "yes", "no", "oui", "non"} and len(lowered) <= 2:
         return "boolean", s
     # Nombres écrits comme du texte (« 1 250,5 » n'est volontairement pas deviné : trop ambigu).
-    numeric = pd.to_numeric(as_text.str.replace(",", ".", regex=False), errors="coerce")
+    numeric = parse_numbers(as_text)
     if numeric.notna().all():
-        return "numeric", pd.to_numeric(s.astype(str).str.strip().str.replace(",", ".", regex=False), errors="coerce")
+        return "numeric", parse_numbers(s.where(s.isna(), s.astype(str))).where(s.notna())
     if _is_datetime_like(s):
         return "datetime", pd.to_datetime(s, errors="coerce", format="mixed", dayfirst=False)
     n_unique = non_null.nunique()

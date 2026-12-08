@@ -38,6 +38,7 @@ def dataset_json(d: Dataset, with_profile: bool = False) -> dict:
         "id": str(d.id), "project": d.project_id, "name": d.name, "original_name": d.original_name,
         "fmt": d.fmt, "size_bytes": d.size_bytes, "n_rows": d.n_rows, "n_cols": d.n_cols,
         "sheets": d.sheets, "options": d.options, "created_at": d.created_at,
+        "steps_count": d.steps.count(),
         "issues": (d.profile or {}).get("issues"), "completeness_pct": (d.profile or {}).get("completeness_pct"),
     }
     if with_profile:
@@ -193,6 +194,9 @@ class DatasetDetailView(APIView):
             except reading.ReadError as exc:
                 d.options, d.sheets, d.n_rows, d.n_cols, d.profile = before
                 return error_response({"file": [_Err(exc.code)]})
+            # Relire autrement change les colonnes : les anciennes étapes n'ont plus de sens.
+            d.steps.all().delete()
+            d.clean_state = None
         d.save()
         return Response(dataset_json(d, with_profile=True))
 
@@ -211,10 +215,20 @@ class DatasetPreviewView(APIView):
             limit = min(MAX_PREVIEW_ROWS, max(1, int(request.query_params.get("limit", 50))))
         except ValueError:
             return single_error("invalid_page")
-        try:
-            loaded = reading.load(d.file.path, d.fmt, d.options, nrows=offset + limit)
-        except (reading.ReadError, FileNotFoundError):
-            return single_error("file_unavailable", status.HTTP_410_GONE)
-        page = loaded.df.iloc[offset : offset + limit]
+        total = d.n_rows
+        if request.query_params.get("cleaned") == "1" and d.steps.exists():
+            from .clean_views import FrameError, frame_of
+
+            try:
+                df = frame_of(d)
+            except FrameError as e:
+                return e.response
+            total = len(df)
+        else:
+            try:
+                df = reading.load(d.file.path, d.fmt, d.options, nrows=offset + limit).df
+            except (reading.ReadError, FileNotFoundError):
+                return single_error("file_unavailable", status.HTTP_410_GONE)
+        page = df.iloc[offset : offset + limit]
         Dataset.objects.filter(pk=d.pk).update(last_used_at=timezone.now())
-        return Response({"columns": list(loaded.df.columns), "rows": profiling.preview_rows(page), "offset": offset, "total": d.n_rows})
+        return Response({"columns": list(df.columns), "rows": profiling.preview_rows(page), "offset": offset, "total": total})
