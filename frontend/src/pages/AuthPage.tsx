@@ -83,16 +83,22 @@ export default function AuthPage({ mode }: { mode: Mode }) {
   return (
     <div className="auth">
       <Background />
+      <Link className="auth-back" to="/">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m14 6-6 6 6 6" />
+        </svg>
+        <span>{t("auth.back")}</span>
+      </Link>
       <div className="auth-tools">
         <LangToggle />
         <ThemeToggle />
       </div>
 
       <main className="glass auth-card">
-        <div className="brand auth-brand">
+        <Link className="brand auth-brand" to="/" aria-label="Prysma">
           <Logo size={40} />
           <span className="brand-name">Prysma</span>
-        </div>
+        </Link>
         <h1>{isLogin ? t("auth.loginTitle") : t("auth.registerTitle")}</h1>
         <p className="auth-text">{isLogin ? t("auth.loginText") : t("auth.registerText")}</p>
 

@@ -20,6 +20,8 @@ export interface Pending {
 interface AuthValue {
   user: User | null;
   loading: boolean;
+  /** Vrai juste après une déconnexion volontaire (pour revenir à la page vitrine). */
+  signedOut: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (data: { email: string; password: string; display_name: string }) => Promise<Pending>;
   verifyEmail: (code: string) => Promise<void>;
@@ -32,6 +34,7 @@ const AuthContext = createContext<AuthValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [signedOut, setSignedOut] = useState(false);
   const userRef = useRef<User | null>(null);
   userRef.current = user;
 
@@ -69,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const u = await api<User>("/api/auth/login/", { method: "POST", body: { email, password } });
+    setSignedOut(false);
     setUser(u);
     if (u.language !== i18n.language) void i18n.changeLanguage(u.language);
   }, []);
@@ -78,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback((u: User) => {
+    setSignedOut(false);
     setUser(u);
     if (u.language !== i18n.language) void i18n.changeLanguage(u.language);
   }, []);
@@ -99,10 +104,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Session déjà expirée côté serveur : l'effet voulu (être déconnecté) est atteint.
       if (!(e instanceof ApiError) || e.status !== 401) throw e;
     }
+    setSignedOut(true);
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, register, verifyEmail, google, logout }), [user, loading, login, register, verifyEmail, google, logout]);
+  const value = useMemo(() => ({ user, loading, signedOut, login, register, verifyEmail, google, logout }), [user, loading, signedOut, login, register, verifyEmail, google, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

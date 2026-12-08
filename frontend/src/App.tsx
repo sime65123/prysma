@@ -23,9 +23,10 @@ function Splash() {
 
 /** Réserve une page aux utilisateurs connectés ; sinon renvoie vers la connexion. */
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, signedOut } = useAuth();
   const location = useLocation();
   if (loading) return <Splash />;
+  if (!user && signedOut) return <Navigate to="/" replace />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   return <>{children}</>;
 }

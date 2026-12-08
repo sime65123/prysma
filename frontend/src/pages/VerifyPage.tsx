@@ -110,15 +110,21 @@ function VerifyForm({ pending }: { pending: Pending }) {
   return (
     <div className="auth">
       <Background />
+      <Link className="auth-back" to="/">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m14 6-6 6 6 6" />
+        </svg>
+        <span>{t("auth.back")}</span>
+      </Link>
       <div className="auth-tools">
         <LangToggle />
         <ThemeToggle />
       </div>
       <main className="glass auth-card">
-        <div className="brand auth-brand">
+        <Link className="brand auth-brand" to="/" aria-label="Prysma">
           <Logo size={40} />
           <span className="brand-name">Prysma</span>
-        </div>
+        </Link>
         <h1>{t("verify.title")}</h1>
         <p className="auth-text">
           {t("verify.text")} <strong className="mail">{pending.email}</strong>

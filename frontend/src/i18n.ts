@@ -66,6 +66,7 @@ const resources = {
         account: "Mon compte",
         loading: "Chargement de votre session…",
         or: "ou",
+        back: "Retour à l'accueil",
         errors: {
           unique: "Un compte existe déjà avec cette adresse e-mail.",
           invalid: "Vérifiez ce champ.",
@@ -170,6 +171,7 @@ const resources = {
         account: "My account",
         loading: "Loading your session…",
         or: "or",
+        back: "Back to home",
         errors: {
           unique: "An account already exists with this email address.",
           invalid: "Check this field.",
