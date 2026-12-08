@@ -28,6 +28,8 @@ export function apiMessage(t: TFunction, e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 0) return t("data.errors.network");
     if (e.status === 429) return t("data.errors.throttled");
+    const op = e.errors.operation?.[0];
+    if (op) return t(`data.clean.errors.${op.code}`, { defaultValue: t("data.errors.unknown"), column: e.extra.column });
     const first = Object.values(e.errors).flat()[0];
     if (first) return t(`data.errors.${first.code}`, { defaultValue: t("data.errors.unknown"), max_mb: e.extra.max_mb });
   }

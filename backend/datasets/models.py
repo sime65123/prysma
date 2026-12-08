@@ -57,6 +57,8 @@ class Dataset(models.Model):
     profile = models.JSONField(null=True, blank=True)
     # Profil et suggestions du tableau APRÈS nettoyage (recalculés à chaque changement d'étapes).
     clean_state = models.JSONField(null=True, blank=True)
+    # Origine d'un jeu de données créé en combinant d'autres fichiers (jointure ou empilement).
+    source = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     last_used_at = models.DateTimeField(default=timezone.now)
 

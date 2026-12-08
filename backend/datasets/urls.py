@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import clean_views, views
+from . import clean_views, combine_views, views
 
 urlpatterns = [
     path("projects/", views.ProjectListView.as_view()),
@@ -8,6 +8,8 @@ urlpatterns = [
     path("projects/<int:pk>/datasets/", views.DatasetListView.as_view()),
     path("datasets/<uuid:pk>/", views.DatasetDetailView.as_view()),
     path("datasets/<uuid:pk>/preview/", views.DatasetPreviewView.as_view()),
+    path("projects/<int:pk>/combine/", combine_views.CombineView.as_view()),
+    path("projects/<int:pk>/combine/preview/", combine_views.CombinePreviewView.as_view()),
     path("datasets/<uuid:pk>/clean/", clean_views.CleanStateView.as_view()),
     path("datasets/<uuid:pk>/clean/dry-run/", clean_views.DryRunView.as_view()),
     path("datasets/<uuid:pk>/clean/steps/", clean_views.StepsView.as_view()),

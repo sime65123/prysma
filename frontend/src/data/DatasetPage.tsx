@@ -2,16 +2,17 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
+import CleanPanel from "./CleanPanel";
 import ColumnCard from "./ColumnCard";
 import "./strings";
-import type { Dataset, Preview } from "./types";
+import type { CleanState, Dataset, Preview } from "./types";
 import { apiMessage, fmtBytes, fmtNumber } from "./util";
 
 const DELIMS = [",", ";", "\t", "|"];
 const ENCODINGS = ["utf-8", "utf-8-sig", "cp1252", "latin-1"];
 const PAGE = 50;
 
-function PreviewTable({ id }: { id: string }) {
+function PreviewTable({ id, cleaned }: { id: string; cleaned: boolean }) {
   const { t } = useTranslation();
   const [data, setData] = useState<Preview | null>(null);
   const [error, setError] = useState("");
@@ -21,7 +22,7 @@ function PreviewTable({ id }: { id: string }) {
     async (offset: number) => {
       setBusy(true);
       try {
-        const page = await api<Preview>(`/api/datasets/${id}/preview/?offset=${offset}&limit=${PAGE}`);
+        const page = await api<Preview>(`/api/datasets/${id}/preview/?offset=${offset}&limit=${PAGE}${cleaned ? "&cleaned=1" : ""}`);
         setData((old) => (old && offset > 0 ? { ...page, columns: old.columns, rows: [...old.rows, ...page.rows], offset: 0 } : page));
       } catch (e) {
         setError(apiMessage(t, e));
@@ -29,7 +30,7 @@ function PreviewTable({ id }: { id: string }) {
         setBusy(false);
       }
     },
-    [id, t],
+    [id, t, cleaned],
   );
   useEffect(() => {
     void load(0);
@@ -86,7 +87,9 @@ export default function DatasetPage() {
   const navigate = useNavigate();
   const [ds, setDs] = useState<Dataset | null>(null);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState<"columns" | "preview">("columns");
+  const [tab, setTab] = useState<"columns" | "clean" | "preview">("columns");
+  const [clean, setClean] = useState<CleanState | null>(null);
+  const [showOriginal, setShowOriginal] = useState(false);
   const [onlyIssues, setOnlyIssues] = useState(false);
   const [error, setError] = useState("");
   const [applying, setApplying] = useState(false);
@@ -102,7 +105,14 @@ export default function DatasetPage() {
         setTitle(d.name);
       })
       .catch(() => setFailed(true));
+    api<CleanState>(`/api/datasets/${id}/clean/`).then(setClean).catch(() => setClean(null));
   }, [id]);
+
+  function onClean(s: CleanState) {
+    setClean(s);
+    setDs((d) => (d ? { ...d, steps_count: s.steps.length } : d));
+    setPreviewKey((k) => k + 1);
+  }
 
   async function patch(body: Record<string, string>, apply = false) {
     setError("");
@@ -113,6 +123,7 @@ export default function DatasetPage() {
       setDraft(d.options);
       setEditing(false);
       setPreviewKey((k) => k + 1);
+      api<CleanState>(`/api/datasets/${id}/clean/`).then(setClean).catch(() => setClean(null));
     } catch (e) {
       setError(apiMessage(t, e));
     } finally {
@@ -142,7 +153,8 @@ export default function DatasetPage() {
     );
   if (!ds) return <div className="page" aria-busy="true" />;
 
-  const p = ds.profile;
+  const cleanedView = Boolean(clean && clean.steps.length > 0 && !showOriginal);
+  const p = cleanedView && clean ? clean.profile : ds.profile;
   const columns = onlyIssues ? p.columns.filter((c) => c.warnings.length) : p.columns;
   const changed = draft.sheet !== ds.options.sheet || draft.delimiter !== ds.options.delimiter || draft.encoding !== ds.options.encoding;
 
@@ -263,12 +275,23 @@ export default function DatasetPage() {
 
       <div className="tabs-row">
         <div className="tabs small" role="tablist">
-          {(["columns", "preview"] as const).map((k) => (
+          {(["columns", "clean", "preview"] as const).map((k) => (
             <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}>
-              {t(k === "columns" ? "data.dataset.tabColumns" : "data.dataset.tabPreview")}
+              {t(k === "columns" ? "data.dataset.tabColumns" : k === "clean" ? "data.clean.tab" : "data.dataset.tabPreview")}
+              {k === "clean" && clean && clean.steps.length > 0 && <span className="count-dot">{clean.steps.length}</span>}
             </button>
           ))}
         </div>
+        {tab !== "clean" && clean && clean.steps.length > 0 && (
+          <div className="filter" role="group" aria-label={t("data.clean.view")}>
+            <button type="button" aria-pressed={!showOriginal} onClick={() => setShowOriginal(false)}>
+              {t("data.clean.viewCleaned")}
+            </button>
+            <button type="button" aria-pressed={showOriginal} onClick={() => setShowOriginal(true)}>
+              {t("data.clean.viewOriginal")}
+            </button>
+          </div>
+        )}
         {tab === "columns" && (
           <div className="filter" role="group">
             <button type="button" aria-pressed={!onlyIssues} onClick={() => setOnlyIssues(false)}>
@@ -281,7 +304,13 @@ export default function DatasetPage() {
         )}
       </div>
 
-      {tab === "columns" ? (
+      {tab === "clean" ? (
+        clean ? (
+          <CleanPanel id={ds.id} projectId={ds.project} state={clean} onState={onClean} />
+        ) : (
+          <p className="muted">…</p>
+        )
+      ) : tab === "columns" ? (
         <>
           <div className="col-grid">
             {columns.map((c) => (
@@ -291,7 +320,7 @@ export default function DatasetPage() {
           <p className="muted next-note">{t("data.dataset.nextStep")}</p>
         </>
       ) : (
-        <PreviewTable key={previewKey} id={ds.id} />
+        <PreviewTable key={`${previewKey}-${cleanedView}`} id={ds.id} cleaned={cleanedView} />
       )}
     </div>
   );

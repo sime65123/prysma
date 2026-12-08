@@ -63,6 +63,7 @@ export interface DatasetSummary {
   sheets: string[];
   options: { sheet?: string; delimiter?: string; encoding?: string };
   created_at: string;
+  steps_count?: number;
   issues?: number | null;
   completeness_pct?: number | null;
 }
@@ -76,4 +77,39 @@ export interface Preview {
   rows: (string | number | boolean | null)[][];
   offset: number;
   total: number;
+}
+
+export interface Suggestion {
+  id: string;
+  op: string;
+  params: Record<string, unknown>;
+  reason: string;
+  affected: number;
+  columns: string[];
+}
+
+export interface Step {
+  order: number;
+  op: string;
+  params: Record<string, unknown>;
+  summary: { affected?: number; lost?: number };
+}
+
+export interface CleanState {
+  steps: Step[];
+  profile: Profile;
+  suggestions: Suggestion[];
+  n_rows: number;
+  n_cols: number;
+  original: { n_rows: number; n_cols: number; issues: number | null };
+  applied?: number;
+  skipped?: { op: string; reason: string; column?: string }[];
+}
+
+export interface DryRun {
+  affected: number;
+  rows_before: number;
+  rows_after: number;
+  kind: "cells" | "rows" | "columns";
+  examples: { column?: string; before?: unknown; after?: unknown; row?: unknown[] }[];
 }

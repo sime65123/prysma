@@ -225,14 +225,14 @@ class UploadRefusalTests(DataTestCase):
         self.assertEqual(r.status_code, 403)
 
     def test_uploads_are_rate_limited(self):
-        with override_settings(REST_FRAMEWORK={**__import__("django.conf").conf.settings.REST_FRAMEWORK, "DEFAULT_THROTTLE_RATES": {"auth": "10/min", "upload": "2/hour"}}):
-            from rest_framework.throttling import ScopedRateThrottle
+        from rest_framework.throttling import ScopedRateThrottle
 
-            ScopedRateThrottle.THROTTLE_RATES = {"auth": "10/min", "upload": "2/hour"}
-            try:
-                statuses = [self.upload(csv_file()).status_code for _ in range(3)]
-            finally:
-                ScopedRateThrottle.THROTTLE_RATES = __import__("django.conf").conf.settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
+        original = ScopedRateThrottle.THROTTLE_RATES  # à restaurer tel quel, quoi qu'il arrive
+        ScopedRateThrottle.THROTTLE_RATES = {**original, "upload": "2/hour"}
+        try:
+            statuses = [self.upload(csv_file()).status_code for _ in range(3)]
+        finally:
+            ScopedRateThrottle.THROTTLE_RATES = original
         self.assertEqual(statuses, [201, 201, 429])
 
 

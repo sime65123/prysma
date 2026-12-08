@@ -37,7 +37,7 @@ def dataset_json(d: Dataset, with_profile: bool = False) -> dict:
     out = {
         "id": str(d.id), "project": d.project_id, "name": d.name, "original_name": d.original_name,
         "fmt": d.fmt, "size_bytes": d.size_bytes, "n_rows": d.n_rows, "n_cols": d.n_cols,
-        "sheets": d.sheets, "options": d.options, "created_at": d.created_at,
+        "sheets": d.sheets, "options": d.options, "source": d.source, "created_at": d.created_at,
         "steps_count": d.steps.count(),
         "issues": (d.profile or {}).get("issues"), "completeness_pct": (d.profile or {}).get("completeness_pct"),
     }

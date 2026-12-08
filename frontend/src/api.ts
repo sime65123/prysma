@@ -10,9 +10,10 @@ export class ApiError extends Error {
   status: number;
   errors: Record<string, FieldError[]>;
   /** Informations en plus du code d'erreur (ex. attempts_left, retry_after). */
-  extra: Record<string, number>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  extra: Record<string, any>;
 
-  constructor(status: number, errors: Record<string, FieldError[]> = {}, message = "", extra: Record<string, number> = {}) {
+  constructor(status: number, errors: Record<string, FieldError[]> = {}, message = "", extra: Record<string, any> = {}) { // eslint-disable-line @typescript-eslint/no-explicit-any
     super(message || `API error ${status}`);
     this.status = status;
     this.errors = errors;
@@ -64,7 +65,7 @@ export async function api<T>(path: string, { method = "GET", body }: Options = {
     await fetchCsrf();
     return api<T>(path, { method, body }, true);
   }
-  const extra: Record<string, number> = {};
-  for (const [k, v] of Object.entries(data ?? {})) if (typeof v === "number") extra[k] = v;
+  const extra: Record<string, number | string> = {};
+  for (const [k, v] of Object.entries(data ?? {})) if (typeof v === "number" || (typeof v === "string" && k !== "detail")) extra[k] = v;
   throw new ApiError(res.status, data?.errors ?? {}, data?.detail ?? "", extra);
 }
