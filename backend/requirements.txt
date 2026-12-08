@@ -7,3 +7,5 @@ python-dotenv>=1.0
 gunicorn>=23.0
 google-auth>=2.40
 requests>=2.32
+pandas>=2.2
+openpyxl>=3.1

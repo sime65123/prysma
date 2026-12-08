@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "core",
     "accounts",
+    "datasets",
 ]
 
 MIDDLEWARE = [
@@ -114,7 +115,7 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     # Limite les essais de connexion / d'inscription (par adresse IP).
-    "DEFAULT_THROTTLE_RATES": {"auth": os.getenv("AUTH_THROTTLE_RATE", "10/min")},
+    "DEFAULT_THROTTLE_RATES": {"auth": os.getenv("AUTH_THROTTLE_RATE", "10/min"), "upload": os.getenv("UPLOAD_THROTTLE_RATE", "30/hour")},
     # Nombre de proxys de confiance devant l'API (0 = aucun : on lit l'IP directe).
     # Derrière un hébergeur, mettre 1 ; sinon l'IP pourrait être falsifiée.
     "NUM_PROXIES": int(os.getenv("NUM_PROXIES", "0")),
@@ -160,3 +161,16 @@ EMAIL_SENDS_PER_DAY = int(os.getenv("EMAIL_SENDS_PER_DAY", "6"))
 # --- Connexion avec Google ------------------------------------------------
 # Identifiant client OAuth (console Google Cloud). Vide = bouton Google désactivé.
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+
+
+# --- Jeux de données (import) ----------------------------------------------
+# Dossier PRIVÉ des fichiers importés (jamais servi directement par le web).
+# Plus tard, le stockage pourra passer sur Supabase Storage sans changer le reste du code.
+DATASET_STORAGE_DIR = Path(os.getenv("DATASET_STORAGE_DIR") or BASE_DIR / "private_data")
+MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "20"))
+MAX_DATASET_ROWS = int(os.getenv("MAX_DATASET_ROWS", "200000"))
+MAX_DATASET_COLUMNS = int(os.getenv("MAX_DATASET_COLUMNS", "300"))
+MAX_PROJECTS_PER_USER = int(os.getenv("MAX_PROJECTS_PER_USER", "50"))
+MAX_DATASETS_PER_PROJECT = int(os.getenv("MAX_DATASETS_PER_PROJECT", "10"))
+USER_STORAGE_QUOTA_MB = int(os.getenv("USER_STORAGE_QUOTA_MB", "200"))
+DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024  # corps hors fichiers ; les fichiers sont limités par MAX_UPLOAD_MB

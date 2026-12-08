@@ -1,0 +1,64 @@
+import uuid
+
+from django.conf import settings
+from django.core.files.storage import FileSystemStorage
+from django.db import models
+from django.utils import timezone
+
+# Stockage privé : le dossier n'est jamais exposé par une URL publique.
+private_storage = FileSystemStorage(location=str(settings.DATASET_STORAGE_DIR))
+
+
+def dataset_path(instance: "Dataset", filename: str) -> str:
+    """Chemin construit uniquement à partir d'identifiants : le nom envoyé par l'utilisateur n'y entre jamais."""
+    ext = "xlsx" if instance.fmt == Dataset.XLSX else "csv"
+    return f"{instance.project.owner_id}/{instance.id}.{ext}"
+
+
+class Project(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="projects")
+    name = models.CharField(max_length=120)
+    description = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    last_used_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-last_used_at", "-id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+    def touch(self) -> None:
+        Project.objects.filter(pk=self.pk).update(last_used_at=timezone.now())
+
+
+class Dataset(models.Model):
+    CSV, XLSX = "csv", "xlsx"
+    FORMATS = [(CSV, "CSV"), (XLSX, "Excel")]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="datasets")
+    name = models.CharField(max_length=120)
+    original_name = models.CharField(max_length=255)
+    file = models.FileField(storage=private_storage, upload_to=dataset_path, max_length=255)
+    fmt = models.CharField(max_length=8, choices=FORMATS)
+    size_bytes = models.PositiveBigIntegerField(default=0)
+    # Réglages de lecture : {"sheet": "...", "delimiter": ";", "encoding": "utf-8"}
+    options = models.JSONField(default=dict, blank=True)
+    sheets = models.JSONField(default=list, blank=True)
+    n_rows = models.PositiveIntegerField(default=0)
+    n_cols = models.PositiveIntegerField(default=0)
+    profile = models.JSONField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.name
+
+    def delete_file(self) -> None:
+        if self.file:
+            self.file.delete(save=False)

@@ -26,3 +26,4 @@ frontend/dist/
 .idea/
 .vscode/
 .DS_Store
+backend/private_data/
