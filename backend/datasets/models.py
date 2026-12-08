@@ -9,6 +9,11 @@ from django.utils import timezone
 private_storage = FileSystemStorage(location=str(settings.DATASET_STORAGE_DIR))
 
 
+def get_private_storage() -> FileSystemStorage:
+    """Passé comme fonction au champ : sinon Django écrit le chemin de CETTE machine dans les migrations."""
+    return private_storage
+
+
 def dataset_path(instance: "Dataset", filename: str) -> str:
     """Chemin construit uniquement à partir d'identifiants : le nom envoyé par l'utilisateur n'y entre jamais."""
     ext = "xlsx" if instance.fmt == Dataset.XLSX else "csv"
@@ -41,7 +46,7 @@ class Dataset(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="datasets")
     name = models.CharField(max_length=120)
     original_name = models.CharField(max_length=255)
-    file = models.FileField(storage=private_storage, upload_to=dataset_path, max_length=255)
+    file = models.FileField(storage=get_private_storage, upload_to=dataset_path, max_length=255)
     fmt = models.CharField(max_length=8, choices=FORMATS)
     size_bytes = models.PositiveBigIntegerField(default=0)
     # Réglages de lecture : {"sheet": "...", "delimiter": ";", "encoding": "utf-8"}
