@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from "./auth";
 import Background from "./components/Background";
 import Logo from "./components/Logo";
 import AuthPage from "./pages/AuthPage";
+import Landing from "./pages/Landing";
 import VerifyPage from "./pages/VerifyPage";
 import Home from "./pages/Home";
 import Shell from "./Shell";
@@ -33,7 +34,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 function GuestOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return <Splash />;
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to="/app" replace />;
   return <>{children}</>;
 }
 
@@ -67,6 +68,15 @@ export default function App() {
             }
           />
           <Route
+            path="/"
+            element={
+              <GuestOnly>
+                <Landing />
+              </GuestOnly>
+            }
+          />
+          <Route
+            path="/app"
             element={
               <RequireAuth>
                 <Shell />

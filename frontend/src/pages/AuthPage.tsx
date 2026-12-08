@@ -41,7 +41,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
     try {
       if (isLogin) {
         await login(email, password);
-        navigate("/", { replace: true });
+        navigate("/app", { replace: true });
       } else {
         const pending = await register({ email, password, display_name: name });
         navigate("/verify", { replace: true, state: { pending } });
@@ -67,7 +67,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
     setErrors({});
     try {
       await google(credential);
-      navigate("/", { replace: true });
+      navigate("/app", { replace: true });
     } catch (e) {
       const code = e instanceof ApiError ? e.errors.non_field_errors?.[0]?.code : undefined;
       setErrors({ non_field_errors: [t(`auth.errors.${code ?? "unknown"}`, { defaultValue: t("auth.errors.unknown") })] });

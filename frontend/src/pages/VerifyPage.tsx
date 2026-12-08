@@ -66,7 +66,7 @@ function VerifyForm({ pending }: { pending: Pending }) {
     setError("");
     try {
       await verifyEmail(value);
-      navigate("/", { replace: true });
+      navigate("/app", { replace: true });
     } catch (e) {
       const code = e instanceof ApiError ? e.errors.non_field_errors?.[0]?.code : undefined;
       if (code === "no_pending" || code === "too_many_attempts") {
