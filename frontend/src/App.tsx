@@ -5,6 +5,9 @@ import { AuthProvider, useAuth } from "./auth";
 import Background from "./components/Background";
 import Logo from "./components/Logo";
 import AuthPage from "./pages/AuthPage";
+import DatasetPage from "./data/DatasetPage";
+import ProjectPage from "./data/ProjectPage";
+import ProjectsPage from "./data/ProjectsPage";
 import Landing from "./pages/Landing";
 import VerifyPage from "./pages/VerifyPage";
 import Home from "./pages/Home";
@@ -85,6 +88,9 @@ export default function App() {
             }
           >
             <Route index element={<Home />} />
+            <Route path="projects" element={<ProjectsPage />} />
+            <Route path="projects/:id" element={<ProjectPage />} />
+            <Route path="datasets/:id" element={<DatasetPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

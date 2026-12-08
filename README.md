@@ -62,6 +62,8 @@ Si PowerShell refuse d'activer l'environnement, exécutez une fois `Set-Executio
 
 **Inscription et e-mails en local** : à l'inscription, Prysma envoie un code à 6 chiffres. En développement, aucun e-mail réel n'est envoyé : le code s'affiche dans le terminal du back-end (cherchez « Votre code Prysma »). Un vrai service d'envoi sera branché lors de la mise en ligne.
 
+**Fichiers importés** : ils sont enregistrés dans `backend/private_data/` (dossier privé, ignoré par git). Limites par défaut : 20 Mo par fichier, 200 000 lignes, 300 colonnes, 200 Mo par utilisateur. Elles se règlent dans `backend/.env` (voir `.env.example`). Après la mise à jour, lancez `pip install -r requirements.txt` puis `python manage.py migrate`.
+
 **Connexion Google** (facultative) : le bouton n'apparaît que si vous renseignez un identifiant Google, voir [docs/google-signin.md](docs/google-signin.md).
 
 Vérification : ouvrez <http://localhost:8000/api/health/>. Vous devez voir `{"status":"ok","service":"prysma-api"}`.

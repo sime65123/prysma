@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 type State = "done" | "current" | "next";
 const PHASES: { key: string; state: State }[] = [
   { key: "p0", state: "done" },
-  { key: "p1", state: "current" },
-  { key: "p2", state: "next" },
+  { key: "p1", state: "done" },
+  { key: "p2", state: "current" },
   { key: "p3", state: "next" },
   { key: "p4", state: "next" },
   { key: "p5", state: "next" },

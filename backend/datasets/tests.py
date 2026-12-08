@@ -273,6 +273,7 @@ class DatasetDetailTests(DataTestCase):
         listing = self.client_.get(f"/api/projects/{self.project.id}/datasets/").json()
         self.assertEqual(len(listing), 1)
         self.assertNotIn("profile", listing[0])  # la liste reste légère
+        self.assertEqual((listing[0]["issues"], listing[0]["completeness_pct"]), (self.body["profile"]["issues"], self.body["profile"]["completeness_pct"]))
         self.assertEqual(self.client_.get(f"/api/projects/{self.project.id}/").json()["dataset_count"], 1)
 
     def test_rename(self):

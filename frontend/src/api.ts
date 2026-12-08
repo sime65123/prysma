@@ -31,7 +31,7 @@ async function fetchCsrf(): Promise<void> {
 
 interface Options {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
-  body?: unknown;
+  body?: unknown; // objet JSON, ou FormData pour envoyer un fichier
 }
 
 /**
@@ -46,11 +46,12 @@ export async function api<T>(path: string, { method = "GET", body }: Options = {
     const token = readCookie("csrftoken");
     if (token) headers["X-CSRFToken"] = token;
   }
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json"; // pour FormData, le navigateur fixe lui-même le type
 
   let res: Response;
   try {
-    res = await fetch(path, { method, headers, credentials: "same-origin", body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(path, { method, headers, credentials: "same-origin", body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body) });
   } catch {
     throw new ApiError(0, {}, "network");
   }

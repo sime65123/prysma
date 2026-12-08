@@ -134,8 +134,6 @@ def profile_column(name: str, raw: pd.Series) -> dict:
                 warnings.append("likely_id")
         elif kind == "datetime":
             col["stats"] = _datetime(s)
-            if not pd.api.types.is_datetime64_any_dtype(raw):
-                warnings.append("dates_as_text")
         elif kind == "boolean":
             truthy = s.astype(str).str.strip().str.lower().isin({"true", "vrai", "yes", "oui", "1"})
             col["stats"] = {"true": int(truthy[s.notna()].sum()), "false": int((~truthy[s.notna()]).sum())}
