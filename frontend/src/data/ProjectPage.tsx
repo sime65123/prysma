@@ -155,7 +155,14 @@ export default function ProjectPage() {
         </p>
       )}
 
-      <h2 className="section-h">{t("data.project.datasets")}</h2>
+      <div className="section-row">
+        <h2 className="section-h">{t("data.project.datasets")}</h2>
+        {datasets.length >= 2 && (
+          <Link className="btn" to={`/app/projects/${id}/combine`}>
+            {t("data.combine.open")}
+          </Link>
+        )}
+      </div>
       {datasets.length === 0 && !uploading && <p className="muted">{t("data.project.noDatasets")}</p>}
       <ul className="dataset-list">
         {datasets.map((d) => (
@@ -163,7 +170,10 @@ export default function ProjectPage() {
             <Link className="glass dataset-card" to={`/app/datasets/${d.id}`}>
               <span className={`fmt fmt-${d.fmt}`}>{d.fmt === "csv" ? "CSV" : "XLSX"}</span>
               <span className="ds-main">
-                <strong>{d.name}</strong>
+                <strong>
+                  {d.name}
+                  {d.source && <span className="src-tag">{t(`data.combine.source.${d.source.kind}`)}</span>}
+                </strong>
                 <small>
                   {fmtNumber(d.n_rows, 0)} {t("data.project.rows")} · {d.n_cols} {t("data.project.cols")} · {fmtBytes(d.size_bytes)}
                   {d.completeness_pct != null && ` · ${fmtNumber(d.completeness_pct, 1)} % ${t("data.project.complete")}`}

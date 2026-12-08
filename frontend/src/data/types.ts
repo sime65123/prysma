@@ -64,6 +64,7 @@ export interface DatasetSummary {
   options: { sheet?: string; delimiter?: string; encoding?: string };
   created_at: string;
   steps_count?: number;
+  source?: { kind: "join" | "concat" } | null;
   issues?: number | null;
   completeness_pct?: number | null;
 }
@@ -112,4 +113,12 @@ export interface DryRun {
   rows_after: number;
   kind: "cells" | "rows" | "columns";
   examples: { column?: string; before?: unknown; after?: unknown; row?: unknown[] }[];
+}
+
+export interface CombinePreview {
+  report: { rows: number; both?: number; left_only?: number; right_only?: number; left_rows?: number; right_rows?: number; parts?: number[]; columns_partial?: string[] };
+  columns: string[];
+  rows: (string | number | boolean | null)[][];
+  n_rows: number;
+  n_cols: number;
 }
