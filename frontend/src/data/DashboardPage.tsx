@@ -114,22 +114,28 @@ export default function DashboardPage() {
         </p>
       )}
 
-      <div className="opts dash-add">
-        <label>
-          {t("data.charts.dash.add")}
-          <select value={pick} onChange={(e) => setPick(e.target.value)} disabled={!addable.length}>
-            <option value="">{available.length === 0 ? t("data.charts.dash.noCharts") : t("data.charts.dash.addPick")}</option>
-            {addable.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title} — {c.dataset_name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="btn" type="button" disabled={!pick} onClick={() => { void patch({ chart_ids: [...dash.chart_ids, Number(pick)] }); setPick(""); }}>
-          {t("data.charts.dash.add")}
-        </button>
-      </div>
+      {available.length === 0 ? (
+        <p className="notice">
+          {t("data.charts.dash.noCharts")} <Link to={`/app/projects/${dash.project}`}>{t("data.charts.dash.goFiles")}</Link>
+        </p>
+      ) : (
+        <div className="opts dash-add">
+          <label>
+            {t("data.charts.dash.add")}
+            <select value={pick} onChange={(e) => setPick(e.target.value)} disabled={!addable.length}>
+              <option value="">{addable.length ? t("data.charts.dash.addPick") : t("data.charts.dash.allAdded")}</option>
+              {addable.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title} — {c.dataset_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="btn" type="button" disabled={!pick} onClick={() => { void patch({ chart_ids: [...dash.chart_ids, Number(pick)] }); setPick(""); }}>
+            {t("data.charts.dash.add")}
+          </button>
+        </div>
+      )}
 
       {(dash.charts ?? []).length === 0 && <p className="muted">{t("data.charts.dash.empty")}</p>}
       <div className="chart-grid">
