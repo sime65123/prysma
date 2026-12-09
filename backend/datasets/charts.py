@@ -202,7 +202,7 @@ def suggest(df: pd.DataFrame, profile: dict, limit: int = 8) -> list[dict]:
             out.append({"kind": "line", "x": d, "metric": {"fn": "mean", "column": numeric[0]}, "bucket": "month", "why": "time"})
     for cat in cats[:2]:
         out.append({"kind": "bar", "x": cat, "metric": {"fn": "count"}, "why": "count"})
-        for num in numeric[:2]:
+        for num in numeric[:1]:
             out.append({"kind": "bar", "x": cat, "metric": {"fn": "mean", "column": num}, "why": "compare"})
     if len(numeric) >= 2:
         best = None

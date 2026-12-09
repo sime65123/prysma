@@ -6,6 +6,7 @@ import Background from "./components/Background";
 import Logo from "./components/Logo";
 import AuthPage from "./pages/AuthPage";
 import CombinePage from "./data/CombinePage";
+import DashboardPage from "./data/DashboardPage";
 import DatasetPage from "./data/DatasetPage";
 import ProjectPage from "./data/ProjectPage";
 import ProjectsPage from "./data/ProjectsPage";
@@ -91,6 +92,7 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="projects" element={<ProjectsPage />} />
             <Route path="projects/:id" element={<ProjectPage />} />
+            <Route path="dashboards/:id" element={<DashboardPage />} />
             <Route path="projects/:id/combine" element={<CombinePage />} />
             <Route path="datasets/:id" element={<DatasetPage />} />
           </Route>

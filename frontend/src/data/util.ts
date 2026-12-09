@@ -30,10 +30,32 @@ export function apiMessage(t: TFunction, e: unknown): string {
     if (e.status === 429) return t("data.errors.throttled");
     const cb = e.errors.combine?.[0];
     if (cb) return t(`data.combine.errors.${cb.code}`, { defaultValue: t("data.errors.unknown"), left: e.extra.left, right: e.extra.right, column: e.extra.column });
+    const ch = e.errors.chart?.[0] ?? e.errors.analysis?.[0];
+    if (ch) return t(`data.charts.errors.${ch.code}`, { defaultValue: t("data.errors.unknown"), column: e.extra.column });
     const op = e.errors.operation?.[0];
     if (op) return t(`data.clean.errors.${op.code}`, { defaultValue: t("data.errors.unknown"), column: e.extra.column });
     const first = Object.values(e.errors).flat()[0];
     if (first) return t(`data.errors.${first.code}`, { defaultValue: t("data.errors.unknown"), max_mb: e.extra.max_mb });
   }
   return t("data.errors.unknown");
+}
+
+export type ChartSpec = {
+  kind: "bar" | "pie" | "line" | "scatter" | "histogram";
+  x: string;
+  y?: string;
+  metric?: { fn: string; column?: string };
+  limit?: number;
+  bucket?: string;
+  bins?: number;
+};
+
+/** Titre lisible proposé pour un graphique, à partir de sa définition. */
+export function chartTitle(t: TFunction, s: ChartSpec): string {
+  const m = s.metric ?? { fn: "count" };
+  const what = m.fn === "count" ? t("data.charts.titles.count") : t("data.charts.titles.metric", { fn: t(`data.charts.fns.${m.fn}`).toLowerCase(), column: m.column });
+  if (s.kind === "scatter") return t("data.charts.titles.scatter", { x: s.x, y: s.y });
+  if (s.kind === "histogram") return t("data.charts.titles.histogram", { x: s.x });
+  if (s.kind === "line") return t("data.charts.titles.over", { what, x: s.x });
+  return t("data.charts.titles.by", { what, x: s.x });
 }

@@ -122,3 +122,32 @@ export interface CombinePreview {
   n_rows: number;
   n_cols: number;
 }
+
+export type ChartData =
+  | { kind: "bar" | "pie" | "line"; labels: (string | number)[]; values: number[]; truncated?: boolean }
+  | { kind: "scatter"; points: [number, number][]; total: number; correlation: number | null }
+  | { kind: "histogram"; bins: { from: number; to: number; count: number }[] };
+
+export interface SavedChart {
+  id: number;
+  dataset: string;
+  dataset_name?: string;
+  title: string;
+  spec: import("./util").ChartSpec;
+  data?: ChartData;
+  error?: { code: string; column?: string };
+}
+
+export interface Suggested {
+  spec: import("./util").ChartSpec;
+  why: string | null;
+  data: ChartData;
+}
+
+export interface DashboardInfo {
+  id: number;
+  project: number;
+  name: string;
+  chart_ids: number[];
+  charts?: SavedChart[];
+}

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import "./strings";
-import type { Dataset, DatasetSummary, Project } from "./types";
+import type { DashboardInfo, Dataset, DatasetSummary, Project } from "./types";
 import { apiMessage, fmtBytes, fmtNumber } from "./util";
 
 const MAX_MB = 20; // doit rester aligné sur MAX_UPLOAD_MB du back-end (le serveur reste juge)
@@ -20,6 +20,8 @@ export default function ProjectPage() {
   const [uploading, setUploading] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [over, setOver] = useState(false);
+  const [dashboards, setDashboards] = useState<DashboardInfo[]>([]);
+  const [dashName, setDashName] = useState("");
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -31,6 +33,20 @@ export default function ProjectPage() {
       })
       .catch(() => setMissing(true));
   }, [id]);
+
+  useEffect(() => {
+    api<DashboardInfo[]>(`/api/projects/${id}/dashboards/`).then(setDashboards).catch(() => undefined);
+  }, [id]);
+
+  async function createDashboard(ev: FormEvent) {
+    ev.preventDefault();
+    try {
+      const d = await api<DashboardInfo>(`/api/projects/${id}/dashboards/`, { method: "POST", body: { name: dashName, chart_ids: [] } });
+      navigate(`/app/dashboards/${d.id}`);
+    } catch (e) {
+      setError(apiMessage(t, e));
+    }
+  }
 
   const send = useCallback(
     async (files: FileList | File[]) => {
@@ -186,6 +202,31 @@ export default function ProjectPage() {
           </li>
         ))}
       </ul>
+
+      <h2 className="section-h">{t("data.charts.dash.title")}</h2>
+      <p className="muted">{t("data.charts.dash.help")}</p>
+      {dashboards.length === 0 && <p className="muted">{t("data.charts.dash.none")}</p>}
+      <ul className="dataset-list">
+        {dashboards.map((d) => (
+          <li key={d.id}>
+            <Link className="glass dataset-card" to={`/app/dashboards/${d.id}`}>
+              <span className="fmt fmt-dash">▦</span>
+              <span className="ds-main">
+                <strong>{d.name}</strong>
+                <small>{t("data.charts.dash.count", { count: d.chart_ids.length })}</small>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {datasets.length > 0 && (
+        <form className="inline-edit" onSubmit={createDashboard}>
+          <input aria-label={t("data.charts.dash.name")} placeholder={t("data.charts.dash.name")} value={dashName} maxLength={120} onChange={(e) => setDashName(e.target.value)} />
+          <button className="btn" type="submit" disabled={!dashName.trim()}>
+            {t("data.charts.dash.new")}
+          </button>
+        </form>
+      )}
     </div>
   );
 }
