@@ -40,6 +40,8 @@ def _is_datetime_like(values: pd.Series) -> bool:
     return parsed.notna().mean() >= 0.9
 
 
+# Unités et devises courantes écrites autour d'un nombre (« 38 467 675 FCFA », « 45 m² », « 12,5 € »).
+UNITS = re.compile(r"(?i)(?<![a-z])(f\s?cfa|fcfa|xaf|xof|cfa|eur|euros?|usd|dollars?|m²|m2|km2|km²|kg|cm|mm)(?![a-z])|[€$£]")
 THOUSANDS = re.compile(r"^-?\d{1,3}([ \u00a0]\d{3})+([.,]\d+)?$")
 
 
@@ -49,8 +51,11 @@ def parse_numbers(text: pd.Series) -> pd.Series:
     Un espace n'est retiré que s'il sépare des groupes de 3 chiffres : « 655 12 34 56 » (téléphone) reste du texte.
     """
     t = text.astype(str).str.strip()
+    t = t.str.replace(UNITS, "", regex=True).str.strip()
     grouped = t.str.match(THOUSANDS)
     t = t.where(~grouped, t.str.replace(r"[ \u00a0]", "", regex=True))
+    dots = t.str.match(r"^-?\d{1,3}(\.\d{3}){2,}$")  # « 38.467.675 » : sans ambiguïté, les points sont des milliers
+    t = t.where(~dots, t.str.replace(".", "", regex=False))
     return pd.to_numeric(t.str.replace(",", ".", regex=False), errors="coerce")
 
 

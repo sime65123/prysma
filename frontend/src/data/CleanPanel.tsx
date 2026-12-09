@@ -6,9 +6,9 @@ import { apiMessage, fmtNumber } from "./util";
 
 type Op = { op: string; params: Record<string, unknown> };
 
-const MANUAL_OPS = ["trim_spaces", "harmonize_spelling", "convert_numbers", "convert_dates", "fill_missing", "handle_outliers", "drop_missing_rows", "drop_duplicates", "drop_columns"] as const;
+const MANUAL_OPS = ["trim_spaces", "harmonize_spelling", "convert_numbers", "convert_dates", "fill_missing", "handle_outliers", "drop_missing_rows", "drop_duplicates", "drop_columns", "replace_values", "add_column"] as const;
 const MULTI = new Set(["trim_spaces", "harmonize_spelling", "convert_numbers", "convert_dates", "drop_columns"]);
-const SINGLE = new Set(["fill_missing", "handle_outliers"]);
+const SINGLE = new Set(["fill_missing", "handle_outliers", "replace_values"]);
 
 function cellText(v: unknown): string {
   return v === null || v === undefined ? "∅" : String(v);
@@ -146,11 +146,19 @@ function ManualForm({ id, columns, onState }: { id: string; columns: ColumnProfi
   const [action, setAction] = useState("clip");
   const [dayfirst, setDayfirst] = useState(false);
   const [local, setLocal] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [newName, setNewName] = useState("");
+  const [how, setHow] = useState("div");
+  const [left, setLeft] = useState("");
+  const [right, setRight] = useState("");
 
   const names = columns.map((c) => c.name);
   useEffect(() => {
     setPicked((p) => p.filter((n) => names.includes(n)));
     setColumn((c) => (names.includes(c) ? c : names[0] ?? ""));
+    setLeft((c) => (names.includes(c) ? c : names[0] ?? ""));
+    setRight((c) => (names.includes(c) ? c : names[1] ?? names[0] ?? ""));
   }, [names.join("\u0000")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function build(): Op | null {
@@ -164,6 +172,20 @@ function ManualForm({ id, columns, onState }: { id: string; columns: ColumnProfi
     }
     if (op === "fill_missing") return { op, params: strategy === "constant" ? { column, strategy, value } : { column, strategy } };
     if (op === "handle_outliers") return { op, params: { column, action } };
+    if (op === "replace_values") {
+      if (!from) {
+        setLocal(t("data.clean.chooseValue"));
+        return null;
+      }
+      return { op, params: { column, mapping: { [from]: to } } };
+    }
+    if (op === "add_column") {
+      if (!newName.trim()) {
+        setLocal(t("data.clean.chooseName"));
+        return null;
+      }
+      return { op, params: { name: newName.trim(), how, left, right } };
+    }
     if (op === "drop_missing_rows") return { op, params: picked.length ? { columns: picked } : {} };
     return { op, params: {} };
   }
@@ -211,6 +233,57 @@ function ManualForm({ id, columns, onState }: { id: string; columns: ColumnProfi
                 <input value={value} maxLength={200} onChange={(e) => setValue(e.target.value)} />
               </label>
             )}
+          </>
+        )}
+        {op === "replace_values" && (
+          <>
+            <label>
+              {t("data.clean.replaceFrom")}
+              <input list="replace-values" value={from} maxLength={200} onChange={(e) => setFrom(e.target.value)} />
+            </label>
+            <datalist id="replace-values">
+              {[...new Set([...(columns.find((c) => c.name === column)?.top ?? []).map((v) => v.value), ...(columns.find((c) => c.name === column)?.sample ?? [])])].map((v) => (
+                <option key={v} value={v} />
+              ))}
+            </datalist>
+            <label>
+              {t("data.clean.replaceTo")}
+              <input value={to} maxLength={200} onChange={(e) => setTo(e.target.value)} />
+            </label>
+          </>
+        )}
+        {op === "add_column" && (
+          <>
+            <label>
+              {t("data.clean.newName")}
+              <input value={newName} maxLength={80} placeholder={t("data.clean.newNamePlaceholder")} onChange={(e) => setNewName(e.target.value)} />
+            </label>
+            <label>
+              {t("data.clean.leftColumn")}
+              <select value={left} onChange={(e) => setLeft(e.target.value)}>
+                {names.map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("data.clean.how")}
+              <select value={how} onChange={(e) => setHow(e.target.value)}>
+                {["add", "sub", "mul", "div"].map((k) => (
+                  <option key={k} value={k}>
+                    {t(`data.clean.arith.${k}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("data.clean.rightColumn")}
+              <select value={right} onChange={(e) => setRight(e.target.value)}>
+                {names.map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
           </>
         )}
         {op === "handle_outliers" && (
@@ -261,11 +334,12 @@ function ManualForm({ id, columns, onState }: { id: string; columns: ColumnProfi
 }
 
 function describe(t: ReturnType<typeof useTranslation>["t"], s: Step): string {
-  const p = s.params as { columns?: string[]; column?: string; strategy?: string; action?: string };
+  const p = s.params as { columns?: string[]; column?: string; strategy?: string; action?: string; name?: string };
   return t(`data.clean.step.${s.op}`, {
     defaultValue: s.op,
     columns: (p.columns ?? []).join(", "),
     column: p.column,
+    name: p.name,
     strategy: p.strategy ? t(`data.clean.strategies.${p.strategy}`).toLowerCase() : "",
     action: p.action ? t(`data.clean.actions.${p.action}`).toLowerCase() : "",
   });

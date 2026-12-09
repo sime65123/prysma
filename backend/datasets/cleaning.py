@@ -6,6 +6,7 @@ Une étape enregistrée n'est donc qu'un couple (op, params) : rejouable à l'id
 """
 
 import re
+import unicodedata
 from dataclasses import dataclass
 
 import numpy as np
@@ -52,6 +53,12 @@ def _one_column(df: pd.DataFrame, params: dict) -> str:
     return col
 
 
+def _fold(value: str) -> str:
+    """Clé de comparaison : minuscules, sans accents, espaces et tirets uniformes (« Yaoundé » = « yaounde »)."""
+    plain = "".join(ch for ch in unicodedata.normalize("NFKD", value) if not unicodedata.combining(ch))
+    return re.sub(r"[\s_-]+", " ", plain.lower()).strip()
+
+
 def _changed(before: pd.Series, after: pd.Series) -> int:
     both_na = before.isna() & after.isna()
     return int((~both_na & (before != after)).sum())
@@ -86,12 +93,12 @@ def harmonize_spelling(df, params):
             continue
         s = out[c]
         text = s.where(s.isna(), s.astype(str).str.replace(r"\s+", " ", regex=True).str.strip())
-        key = text.str.lower()
+        key = text.map(lambda v: v if pd.isna(v) else _fold(v))
         counts = text.groupby(key).value_counts()
         canon = {}
         for k, grp in counts.groupby(level=0):
-            # variante la plus fréquente ; à égalité, ordre alphabétique (résultat déterministe)
-            canon[k] = sorted(grp.droplevel(0).items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+            # variante la plus fréquente ; à égalité, celle qui n'est pas tout en majuscules/minuscules, puis ordre alphabétique (résultat déterministe)
+            canon[k] = sorted(grp.droplevel(0).items(), key=lambda kv: (-kv[1], kv[0].isupper() or kv[0].islower(), kv[0]))[0][0]
         new = key.map(canon).where(s.notna())
         affected += _changed(s, new)
         out[c] = new
@@ -222,7 +229,68 @@ def handle_outliers(df, params):
     return out, {"affected": n}
 
 
+MAX_REPLACEMENTS = 200
+
+
+def replace_values(df, params):
+    """Remplace des valeurs précises d'une colonne (ex. « yaounde centre » -> « Yaoundé »)."""
+    col = _one_column(df, params)
+    mapping = params.get("mapping")
+    if not isinstance(mapping, dict) or not mapping or len(mapping) > MAX_REPLACEMENTS:
+        raise OpError("invalid_params")
+    if not all(isinstance(k, str) and isinstance(v, str) and len(v) <= 200 for k, v in mapping.items()):
+        raise OpError("invalid_params")
+    s = df[col]
+    if not _is_text(s):
+        raise OpError("not_applicable", column=col)
+    text = s.where(s.isna(), s.astype(str))
+    new = text.map(lambda v: v if pd.isna(v) else mapping.get(v, v))
+    affected = _changed(text, new)
+    if not affected:
+        raise OpError("no_change")
+    out = df.copy()
+    out[col] = new
+    return out, {"affected": affected}
+
+
+ARITHMETIC = {"add": "+", "sub": "-", "mul": "×", "div": "÷"}
+MAX_NAME = 80
+
+
+def add_column(df, params):
+    """Nouvelle colonne = colonne A (+ - × ÷) colonne B ou nombre. Ex. prix ÷ surface = prix au m²."""
+    name, how = params.get("name"), params.get("how")
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > MAX_NAME or how not in ARITHMETIC:
+        raise OpError("invalid_params")
+    name = name.strip()
+    if name in df.columns:
+        raise OpError("name_taken", column=name)
+    a = _one_column(df, {"column": params.get("left")})
+    for col in (a,):
+        if not pd.api.types.is_numeric_dtype(df[col]) or pd.api.types.is_bool_dtype(df[col]):
+            raise OpError("not_applicable", column=col)
+    if params.get("right") is not None:
+        b = _one_column(df, {"column": params.get("right")})
+        if not pd.api.types.is_numeric_dtype(df[b]) or pd.api.types.is_bool_dtype(df[b]):
+            raise OpError("not_applicable", column=b)
+        right = df[b]
+    else:
+        value = params.get("value")
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value):
+            raise OpError("invalid_params")
+        right = value
+    left = df[a].astype("float64")
+    with np.errstate(all="ignore"):
+        res = {"add": left + right, "sub": left - right, "mul": left * right, "div": left / right}[how]
+    res = res.replace([np.inf, -np.inf], np.nan)  # division par zéro : case vide
+    out = df.copy()
+    out[name] = res
+    return out, {"affected": int(res.notna().sum())}
+
+
 OPERATIONS = {
+    "replace_values": replace_values,
+    "add_column": add_column,
     "drop_duplicates": drop_duplicates,
     "trim_spaces": trim_spaces,
     "harmonize_spelling": harmonize_spelling,
