@@ -93,6 +93,17 @@ python manage.py createsuperuser
 
 L'administration Django est ensuite sur <http://localhost:8000/admin/>.
 
+## Mettre à jour son dépôt après un `git pull`
+
+À chaque récupération de nouveautés, refaites les trois commandes d'installation, elles sont rapides si rien n'a changé :
+
+```bash
+cd backend && pip install -r requirements.txt && python manage.py migrate
+cd ../frontend && npm install
+```
+
+Sans `npm install`, une nouvelle bibliothèque donne l'erreur « Failed to resolve import … » dans la console du front.
+
 ## Réglages
 
 Le back-end lit ses réglages dans `backend/.env` (copié depuis `.env.example`, jamais commité). Pour utiliser PostgreSQL (Supabase) au lieu de SQLite, renseignez `DATABASE_URL`. Le front peut cibler un autre back-end avec la variable `VITE_API_PROXY` au lancement de `npm run dev`.
