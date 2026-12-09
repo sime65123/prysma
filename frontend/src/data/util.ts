@@ -41,13 +41,16 @@ export function apiMessage(t: TFunction, e: unknown): string {
 }
 
 export type ChartSpec = {
-  kind: "bar" | "pie" | "line" | "scatter" | "histogram";
+  kind: "bar" | "pie" | "line" | "area" | "scatter" | "histogram";
   x: string;
   y?: string;
   metric?: { fn: string; column?: string };
   limit?: number;
   bucket?: string;
   bins?: number;
+  series?: string;
+  stack?: boolean;
+  sort?: "value_desc" | "value_asc" | "label";
 };
 
 /** Titre lisible proposé pour un graphique, à partir de sa définition. */
@@ -56,6 +59,6 @@ export function chartTitle(t: TFunction, s: ChartSpec): string {
   const what = m.fn === "count" ? t("data.charts.titles.count") : t("data.charts.titles.metric", { fn: t(`data.charts.fns.${m.fn}`).toLowerCase(), column: m.column });
   if (s.kind === "scatter") return t("data.charts.titles.scatter", { x: s.x, y: s.y });
   if (s.kind === "histogram") return t("data.charts.titles.histogram", { x: s.x });
-  if (s.kind === "line") return t("data.charts.titles.over", { what, x: s.x });
+  if (s.kind === "line" || s.kind === "area") return t("data.charts.titles.over", { what, x: s.x });
   return t("data.charts.titles.by", { what, x: s.x });
 }

@@ -5,7 +5,7 @@ import ChartView from "./ChartView";
 import type { ChartData, ColumnProfile, SavedChart, Suggested } from "./types";
 import { apiMessage, chartTitle, type ChartSpec } from "./util";
 
-const KINDS = ["bar", "line", "pie", "scatter", "histogram"] as const;
+const KINDS = ["bar", "line", "area", "pie", "scatter", "histogram"] as const;
 const FNS = ["count", "mean", "sum", "median", "min", "max"] as const;
 
 export function ChartCard({ chart, onDelete, onRename, action }: { chart: SavedChart; onDelete?: () => void; onRename?: (title: string) => void; action?: React.ReactNode }) {
@@ -51,7 +51,6 @@ export function ChartCard({ chart, onDelete, onRename, action }: { chart: SavedC
 function Builder({ id, columns, onSaved }: { id: string; columns: ColumnProfile[]; onSaved: () => void }) {
   const { t } = useTranslation();
   const numeric = columns.filter((c) => c.kind === "numeric").map((c) => c.name);
-  const orderable = columns.filter((c) => c.kind === "numeric" || c.kind === "datetime").map((c) => c.name);
   const all = columns.map((c) => c.name);
   const [kind, setKind] = useState<ChartSpec["kind"]>("bar");
   const [x, setX] = useState("");
@@ -59,19 +58,36 @@ function Builder({ id, columns, onSaved }: { id: string; columns: ColumnProfile[
   const [fn, setFn] = useState("count");
   const [col, setCol] = useState("");
   const [bucket, setBucket] = useState("month");
+  const [series, setSeries] = useState("");
+  const [stack, setStack] = useState(false);
+  const [sort, setSort] = useState("value_desc");
+  const [limit, setLimit] = useState(20);
   const [title, setTitle] = useState("");
   const [data, setData] = useState<ChartData | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const xs = kind === "line" ? orderable : kind === "scatter" || kind === "histogram" ? numeric : all;
+  const xs = kind === "scatter" || kind === "histogram" ? numeric : all;
   useEffect(() => setX((v) => (xs.includes(v) ? v : xs[0] ?? "")), [kind, xs.join("\u0000")]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setY((v) => (numeric.includes(v) && v !== x ? v : numeric.find((n) => n !== x) ?? "")), [x, numeric.join("\u0000")]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setCol((v) => (numeric.includes(v) ? v : numeric[0] ?? "")), [numeric.join("\u0000")]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => setData(null), [kind, x, y, fn, col, bucket]);
+  useEffect(() => setData(null), [kind, x, y, fn, col, bucket, series, stack, sort, limit]);
+  useEffect(() => setSort(kind === "line" || kind === "area" ? "label" : "value_desc"), [kind]);
+  useEffect(() => setLimit(kind === "pie" ? 8 : 20), [kind]);
 
-  const usesMetric = kind === "bar" || kind === "pie" || kind === "line";
-  const spec: ChartSpec = { kind, x, ...(kind === "scatter" ? { y } : {}), ...(usesMetric ? { metric: fn === "count" ? { fn } : { fn, column: col } } : {}), ...(kind === "line" && columns.find((c) => c.name === x)?.kind === "datetime" ? { bucket } : {}) };
+  const usesMetric = kind === "bar" || kind === "pie" || kind === "line" || kind === "area";
+  const timeline = kind === "line" || kind === "area";
+  const canSplit = kind === "bar" || timeline;
+  const xKind = columns.find((c) => c.name === x)?.kind;
+  const spec: ChartSpec = {
+    kind,
+    x,
+    ...(kind === "scatter" ? { y } : {}),
+    ...(usesMetric ? { metric: fn === "count" ? { fn } : { fn, column: col } } : {}),
+    ...(timeline && xKind === "datetime" ? { bucket } : {}),
+    ...(canSplit && series && series !== x ? { series, ...(stack && (kind === "bar" || kind === "area") ? { stack: true } : {}) } : {}),
+    ...((kind === "bar" || kind === "pie" || (timeline && xKind !== "datetime" && xKind !== "numeric")) ? { sort: sort as ChartSpec["sort"], limit } : {}),
+  };
 
   async function preview() {
     setBusy(true);
@@ -103,7 +119,9 @@ function Builder({ id, columns, onSaved }: { id: string; columns: ColumnProfile[
       {label}
       <select value={value} onChange={(e) => set(e.target.value)}>
         {options.map((o) => (
-          <option key={o}>{o}</option>
+          <option key={o} value={o}>
+            {o || t("data.charts.none")}
+          </option>
         ))}
       </select>
     </label>
@@ -138,6 +156,30 @@ function Builder({ id, columns, onSaved }: { id: string; columns: ColumnProfile[
             </label>
             {fn !== "count" && pick(col, setCol, t("data.charts.ofColumn"), numeric)}
           </>
+        )}
+        {canSplit && pick(series, setSeries, t("data.charts.split"), ["", ...all.filter((n) => n !== x)])}
+        {spec.sort && (
+          <>
+            <label>
+              {t("data.charts.sort")}
+              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                {["value_desc", "value_asc", "label"].map((k) => (
+                  <option key={k} value={k}>
+                    {t(`data.charts.sorts.${k}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("data.charts.limit")}
+              <input type="number" min={1} max={50} value={limit} onChange={(e) => setLimit(Math.min(50, Math.max(1, Number(e.target.value) || 1)))} />
+            </label>
+          </>
+        )}
+        {series && canSplit && kind !== "line" && (
+          <label className="check">
+            <input type="checkbox" checked={stack} onChange={(e) => setStack(e.target.checked)} /> {t("data.charts.stack")}
+          </label>
         )}
         {spec.bucket && (
           <label>

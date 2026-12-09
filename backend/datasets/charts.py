@@ -14,7 +14,7 @@ import pandas as pd
 
 from . import analysis, profiling
 
-KINDS = ("bar", "pie", "line", "scatter", "histogram")
+KINDS = ("bar", "pie", "line", "area", "scatter", "histogram")
 BUCKETS = {"day": "D", "month": "M", "year": "Y"}
 MAX_POINTS = 500
 MAX_CATEGORIES = 50
@@ -63,35 +63,85 @@ def _grouped(df, key, metric):
     return r
 
 
+SORTS = ("value_desc", "value_asc", "label")
+MAX_SERIES = 6
+
+
+def _agg(grouped, metric):
+    return grouped.size() if metric["fn"] == "count" else grouped[metric["column"]].agg(metric["fn"])
+
+
+def _series_key(df, spec, x):
+    """Colonne de découpage (une couleur par valeur) : les valeurs les plus fréquentes, le reste devient « … »."""
+    name = spec.get("series")
+    if not name:
+        return None
+    col = _col(df, name)
+    if col == x:
+        raise ChartError("invalid_params")
+    top = df[col].value_counts().index[:MAX_SERIES]
+    return df[col].where(df[col].isin(top), OTHERS).where(df[col].notna()).astype("object")
+
+
+def _order(s: pd.Series, sort: str) -> pd.Series:
+    if sort == "label":
+        return s.sort_index()
+    return s.sort_values(ascending=(sort == "value_asc"), kind="stable")
+
+
+def _sort_of(spec, default):
+    sort = spec.get("sort", default)
+    if sort not in SORTS:
+        raise ChartError("invalid_params")
+    return sort
+
+
+def _build(df, x_key, metric, spec, *, sort, limit, pie=False):
+    """Valeurs par catégorie (x_key), avec en option plusieurs séries. Renvoie le dict de données."""
+    key = _series_key(df, spec, x_key.name)
+    frame = df.assign(_x=x_key).dropna(subset=["_x"])
+    total = _agg(frame.groupby("_x"), metric).dropna()
+    chosen = total.sort_values(ascending=False, kind="stable")
+    truncated = len(chosen) > limit
+    keep = chosen.index[:limit]
+    others = None
+    if truncated and pie and metric["fn"] in ("count", "sum"):
+        others = float(chosen.iloc[limit:].sum())
+    order = _order(total.loc[keep], sort)
+    labels = [i.date().isoformat() if isinstance(i, pd.Timestamp) else (i.item() if hasattr(i, "item") else i) for i in order.index]
+    labels = [str(i) if isinstance(i, str) or pie or isinstance(i, bool) else i for i in labels]
+    if key is None or pie:
+        values = [float(v) for v in order.to_numpy()]
+        if others is not None:
+            labels.append(OTHERS)
+            values.append(others)
+        return {"labels": labels, "values": values, "truncated": truncated}
+    frame = frame.assign(_s=key.loc[frame.index]).dropna(subset=["_s"])
+    frame = frame[frame["_x"].isin(keep)]
+    wide = _agg(frame.groupby(["_x", "_s"]), metric).unstack("_s").reindex(order.index)
+    if metric["fn"] in ("count", "sum"):
+        wide = wide.fillna(0)
+    series = [{"name": str(c), "values": [None if pd.isna(v) else float(v) for v in wide[c].to_numpy()]} for c in wide.columns]
+    return {"labels": labels, "values": [float(v) for v in order.to_numpy()], "series": series, "truncated": truncated}
+
+
+def _limit_of(spec, default):
+    limit = spec.get("limit", default)
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_CATEGORIES:
+        raise ChartError("invalid_params")
+    return limit
+
+
 def _bar_like(df, spec, pie):
     x = _col(df, spec.get("x"))
     metric = _metric(df, spec)
     if df[x].nunique(dropna=True) > 5000:
         raise ChartError("too_many_categories", column=x)
-    grouped = df.groupby(x, dropna=True)
-    if metric["fn"] == "count":
-        s = grouped.size()
-    else:
-        s = grouped[metric["column"]].agg(metric["fn"])
-    s = s.dropna().sort_values(ascending=False, kind="stable")
-    limit = spec.get("limit", PIE_SLICES if pie else 20)
-    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_CATEGORIES:
-        raise ChartError("invalid_params")
-    others = None
-    if len(s) > limit:
-        rest = s.iloc[limit:]
-        s = s.iloc[:limit]
-        if pie and metric["fn"] in ("count", "sum"):
-            others = float(rest.sum())
-    labels = [str(i) for i in s.index]
-    values = [float(v) for v in s.to_numpy()]
-    if others is not None:
-        labels.append(OTHERS)
-        values.append(others)
-    return {"labels": labels, "values": values, "truncated": len(df.groupby(x, dropna=True)) > limit}
+    return _build(df, df[x], metric, spec, sort=_sort_of(spec, "value_desc"), limit=_limit_of(spec, PIE_SLICES if pie else 20), pie=pie)
 
 
 def _line(df, spec):
+    """Courbe ou aire : x peut être une date (regroupée par jour/mois/année), un nombre ou une catégorie."""
     x = _col(df, spec.get("x"))
     metric = _metric(df, spec)
     xs = df[x]
@@ -100,18 +150,15 @@ def _line(df, spec):
         if bucket not in BUCKETS:
             raise ChartError("invalid_params")
         key = xs.dt.to_period(BUCKETS[bucket]).dt.start_time
-    elif _number(xs):
-        key = xs
+        sort = "label"
     else:
-        raise ChartError("not_orderable", column=x)
-    frame = df.assign(_k=key).dropna(subset=["_k"])
-    g = frame.groupby("_k")
-    s = g.size() if metric["fn"] == "count" else g[metric["column"]].agg(metric["fn"])
-    s = s.dropna().sort_index()
-    if len(s) > 2000:
+        key = xs
+        sort = _sort_of(spec, "label")
+    key = key.rename(x)
+    if key.nunique(dropna=True) > 2000:
         raise ChartError("too_many_categories", column=x)
-    labels = [i.date().isoformat() if isinstance(i, pd.Timestamp) else (i.item() if hasattr(i, "item") else i) for i in s.index]
-    return {"labels": labels, "values": [float(v) for v in s.to_numpy()]}
+    limit = 2000 if sort == "label" and (pd.api.types.is_datetime64_any_dtype(xs) or _number(xs)) else _limit_of(spec, 30)
+    return _build(df, key, metric, spec, sort=sort, limit=limit)
 
 
 def _scatter(df, spec):
@@ -150,7 +197,7 @@ def chart_data(df: pd.DataFrame, spec: dict) -> dict:
         raise ChartError("no_data")
     if kind in ("bar", "pie"):
         data = _bar_like(df, spec, kind == "pie")
-    elif kind == "line":
+    elif kind in ("line", "area"):
         data = _line(df, spec)
     elif kind == "scatter":
         data = _scatter(df, spec)
@@ -163,9 +210,11 @@ def validate_spec(spec) -> dict:
     """Vérifie la forme d'un spec (sans le tableau) avant de l'enregistrer ; ne garde que les clés connues."""
     if not isinstance(spec, dict) or spec.get("kind") not in KINDS:
         raise ChartError("invalid_params")
-    keep = {"kind", "x", "y", "metric", "limit", "bucket", "bins"}
+    keep = {"kind", "x", "y", "metric", "limit", "bucket", "bins", "series", "stack", "sort"}
     out = {k: v for k, v in spec.items() if k in keep}
-    for k in ("x", "y"):
+    if "stack" in out and not isinstance(out["stack"], bool):
+        raise ChartError("invalid_params")
+    for k in ("x", "y", "series", "sort"):
         if k in out and (not isinstance(out[k], str) or len(out[k]) > 300):
             raise ChartError("invalid_params")
     m = out.get("metric")

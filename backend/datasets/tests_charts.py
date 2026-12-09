@@ -43,6 +43,29 @@ class ChartDataTests(SimpleTestCase):
         self.assertAlmostEqual(sum(ln["values"]), df["prix"].sum())
         self.assertEqual(charts.chart_data(df, {"kind": "line", "x": "surface"})["kind"], "line")
 
+    def test_line_accepts_categories_and_area_exists(self):
+        df = frame()
+        r = charts.chart_data(df, {"kind": "line", "x": "ville", "metric": {"fn": "count"}})
+        self.assertEqual(r["labels"], sorted(r["labels"]))
+        self.assertEqual(charts.chart_data(df, {"kind": "area", "x": "date"})["kind"], "area")
+
+    def test_series_split_stack_sort_and_limit(self):
+        df = frame().assign(type=np.where(np.arange(60) % 2 == 0, "Studio", "Villa"))
+        r = charts.chart_data(df, {"kind": "bar", "x": "ville", "series": "type", "metric": {"fn": "count"}, "stack": True, "sort": "label"})
+        self.assertEqual(r["labels"], sorted(r["labels"]))
+        self.assertEqual({s["name"] for s in r["series"]}, {"Studio", "Villa"})
+        self.assertEqual(sum(sum(s["values"]) for s in r["series"]), 60)
+        top = charts.chart_data(df, {"kind": "bar", "x": "ville", "limit": 2, "sort": "value_asc"})
+        self.assertEqual((len(top["labels"]), top["values"], top["truncated"]), (2, sorted(top["values"]), True))
+        ln = charts.chart_data(df, {"kind": "line", "x": "date", "series": "ville", "metric": {"fn": "mean", "column": "prix"}})
+        self.assertEqual(len(ln["series"]), 3)
+        for bad in ({"kind": "bar", "x": "ville", "series": "ville"}, {"kind": "bar", "x": "ville", "series": "zz"}, {"kind": "bar", "x": "ville", "sort": "evil"}):
+            with self.assertRaises(ChartError):
+                charts.chart_data(df, bad)
+        for bad in ({"kind": "bar", "x": "a", "stack": "yes"}, {"kind": "bar", "x": "a", "series": 4}):
+            with self.assertRaises(ChartError):
+                charts.validate_spec(bad)
+
     def test_scatter_and_histogram(self):
         df = frame()
         s = charts.chart_data(df, {"kind": "scatter", "x": "surface", "y": "prix"})
@@ -61,7 +84,6 @@ class ChartDataTests(SimpleTestCase):
             {"kind": "bar", "x": "ville", "metric": {"fn": "mean", "column": "ville"}},
             {"kind": "bar", "x": "ville", "metric": {"fn": "evil"}},
             {"kind": "bar", "x": "ville", "limit": 0},
-            {"kind": "line", "x": "ville"},
             {"kind": "scatter", "x": "surface", "y": "ville"},
             {"kind": "histogram", "x": "prix", "bins": 1},
             {"kind": "histogram", "x": "ville"},

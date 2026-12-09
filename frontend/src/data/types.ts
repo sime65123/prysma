@@ -124,7 +124,7 @@ export interface CombinePreview {
 }
 
 export type ChartData =
-  | { kind: "bar" | "pie" | "line"; labels: (string | number)[]; values: number[]; truncated?: boolean }
+  | { kind: "bar" | "pie" | "line" | "area"; labels: (string | number)[]; values: number[]; truncated?: boolean; series?: { name: string; values: (number | null)[] }[] }
   | { kind: "scatter"; points: [number, number][]; total: number; correlation: number | null }
   | { kind: "histogram"; bins: { from: number; to: number; count: number }[] };
 

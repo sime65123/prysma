@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, Legend, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import type { ChartData } from "./types";
 import { fmtNumber, type ChartSpec } from "./util";
 
@@ -56,13 +56,59 @@ export default function ChartView({ data, spec, height = 260 }: { data: ChartDat
     );
   }
 
-  if (data.kind === "bar") {
-    const rows = data.labels.map((l, i) => ({ label: String(l), value: data.values[i] }));
-    const horizontal = rows.length > 6 || rows.some((r) => r.label.length > 10);
+  if (data.kind === "bar" || data.kind === "line" || data.kind === "area") {
+    const names = data.series ? data.series.map((s) => s.name) : ["value"];
+    const rows = data.labels.map((l, i) => {
+      const row: Record<string, string | number | null> = { label: String(l) };
+      if (data.series) data.series.forEach((s) => (row[s.name] = s.values[i]));
+      else row.value = data.values[i];
+      return row;
+    });
+    const many = names.length > 1;
+    const color = (i: number) => (many ? SLICES[i % SLICES.length] : "var(--accent)");
+    const label = (n: string) => (many ? n : valueName);
+    const legend = many ? <Legend wrapperStyle={{ fontSize: 12, color: "var(--ink-soft)" }} /> : null;
+    const margin = { top: 8, right: 16, bottom: 4, left: 4 };
+    const common = (
+      <>
+        <CartesianGrid stroke={GRID} strokeDasharray="3 3" vertical={false} />
+        <XAxis dataKey="label" tick={AXIS} tickFormatter={(v) => short(v, 12)} stroke={GRID} minTickGap={24} />
+        <YAxis tick={AXIS} tickFormatter={axis} stroke={GRID} width={64} />
+        <Tooltip {...tip} formatter={(v, n) => [fmt(v), label(String(n))]} />
+        {legend}
+      </>
+    );
+    if (data.kind === "line")
+      return (
+        <div className="chart-box" style={{ height }} role="img" aria-label={valueName}>
+          <ResponsiveContainer>
+            <LineChart data={rows} margin={margin}>
+              {common}
+              {names.map((n, i) => (
+                <Line key={n} type="monotone" dataKey={n} name={label(n)} stroke={color(i)} strokeWidth={2.5} dot={rows.length < 25} connectNulls isAnimationActive={false} />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      );
+    if (data.kind === "area")
+      return (
+        <div className="chart-box" style={{ height }} role="img" aria-label={valueName}>
+          <ResponsiveContainer>
+            <AreaChart data={rows} margin={margin}>
+              {common}
+              {names.map((n, i) => (
+                <Area key={n} type="monotone" dataKey={n} name={label(n)} stroke={color(i)} fill={color(i)} fillOpacity={0.28} strokeWidth={2} stackId={spec.stack ? "s" : undefined} connectNulls isAnimationActive={false} />
+              ))}
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      );
+    const horizontal = rows.length > 6 || rows.some((r) => String(r.label).length > 10);
     return (
-      <div className="chart-box" style={{ height: horizontal ? Math.max(height, rows.length * 30 + 40) : height }} role="img" aria-label={valueName}>
+      <div className="chart-box" style={{ height: horizontal ? Math.max(height, rows.length * (many && !spec.stack ? 18 * names.length : 30) + 60) : height }} role="img" aria-label={valueName}>
         <ResponsiveContainer>
-          <BarChart data={rows} layout={horizontal ? "vertical" : "horizontal"} margin={{ top: 8, right: 16, bottom: 4, left: 4 }}>
+          <BarChart data={rows} layout={horizontal ? "vertical" : "horizontal"} margin={margin}>
             <CartesianGrid stroke={GRID} strokeDasharray="3 3" horizontal={!horizontal} vertical={horizontal} />
             {horizontal ? (
               <>
@@ -75,26 +121,12 @@ export default function ChartView({ data, spec, height = 260 }: { data: ChartDat
                 <YAxis tick={AXIS} tickFormatter={axis} stroke={GRID} width={64} />
               </>
             )}
-            <Tooltip {...tip} formatter={(v) => [fmt(v), valueName]} cursor={{ fill: "var(--glass-bg)" }} />
-            <Bar dataKey="value" fill="var(--accent)" radius={horizontal ? [0, 6, 6, 0] : [6, 6, 0, 0]} isAnimationActive={false} />
+            <Tooltip {...tip} formatter={(v, n) => [fmt(v), label(String(n))]} cursor={{ fill: "var(--glass-bg)" }} />
+            {legend}
+            {names.map((n, i) => (
+              <Bar key={n} dataKey={n} name={label(n)} fill={color(i)} stackId={spec.stack ? "s" : undefined} radius={spec.stack ? 0 : horizontal ? [0, 6, 6, 0] : [6, 6, 0, 0]} isAnimationActive={false} />
+            ))}
           </BarChart>
-        </ResponsiveContainer>
-      </div>
-    );
-  }
-
-  if (data.kind === "line") {
-    const rows = data.labels.map((l, i) => ({ label: String(l), value: data.values[i] }));
-    return (
-      <div className="chart-box" style={{ height }} role="img" aria-label={valueName}>
-        <ResponsiveContainer>
-          <LineChart data={rows} margin={{ top: 8, right: 16, bottom: 4, left: 4 }}>
-            <CartesianGrid stroke={GRID} strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="label" tick={AXIS} tickFormatter={(v) => short(v, 10)} stroke={GRID} minTickGap={24} />
-            <YAxis tick={AXIS} tickFormatter={axis} stroke={GRID} width={64} />
-            <Tooltip {...tip} formatter={(v) => [fmt(v), valueName]} />
-            <Line type="monotone" dataKey="value" stroke="var(--accent)" strokeWidth={2.5} dot={rows.length < 25} isAnimationActive={false} />
-          </LineChart>
         </ResponsiveContainer>
       </div>
     );
