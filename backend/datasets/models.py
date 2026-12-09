@@ -86,3 +86,28 @@ class CleaningStep(models.Model):
     class Meta:
         ordering = ["order"]
         constraints = [models.UniqueConstraint(fields=["dataset", "order"], name="unique_step_order")]
+
+
+class Chart(models.Model):
+    """Un graphique enregistré : il ne stocke que sa définition, les données sont recalculées sur le tableau nettoyé."""
+
+    dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="charts")
+    title = models.CharField(max_length=120)
+    spec = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+
+class Dashboard(models.Model):
+    """Un tableau de bord : une suite ordonnée de graphiques du même projet."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="dashboards")
+    name = models.CharField(max_length=120)
+    chart_ids = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-id"]
