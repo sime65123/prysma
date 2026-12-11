@@ -208,3 +208,14 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .kind.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--glass-bg)); }
 .fmt-dash { background: color-mix(in srgb, var(--beam-3) 40%, transparent); }
 .dash-add { align-items: end; }
+
+.metrics { display: grid; gap: 8px; }
+.metrics h4 { margin: 4px 0 0; font-size: 0.95rem; }
+.heatmap { display: grid; gap: 3px; align-items: stretch; overflow-x: auto; padding: 4px 0; }
+.hm-head, .hm-side { font-size: 0.75rem; color: var(--ink-soft); align-self: center; white-space: nowrap; }
+.hm-head { text-align: center; }
+.hm-cell { min-height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 0.74rem; font-variant-numeric: tabular-nums; background-clip: padding-box; border: 1px solid var(--rule); }
+label.check { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 44px; }
+.metrics > .btn { justify-self: start; }
+.manual .opts input[type=number], .manual .opts input[type=text], .manual .opts input:not([type]) { font: inherit; min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--rule); background: var(--glass-bg); color: var(--ink); max-width: 100%; }
+.manual .opts input[type=number] { width: 110px; }
