@@ -40,25 +40,41 @@ export function apiMessage(t: TFunction, e: unknown): string {
   return t("data.errors.unknown");
 }
 
+export type Metric = { fn: string; column?: string };
+export type ChartFilter = { column: string; op: string; value?: string | number | string[] };
 export type ChartSpec = {
-  kind: "bar" | "pie" | "line" | "area" | "scatter" | "histogram";
-  x: string;
+  kind: "bar" | "pie" | "line" | "area" | "scatter" | "histogram" | "boxplot" | "heatmap";
+  x?: string;
   y?: string;
-  metric?: { fn: string; column?: string };
+  size?: string;
+  metric?: Metric;
+  metrics?: Metric[];
   limit?: number;
   bucket?: string;
   bins?: number;
   series?: string;
   stack?: boolean;
   sort?: "value_desc" | "value_asc" | "label";
+  filters?: ChartFilter[];
 };
+
+/** Nom lisible d'une série renvoyée par le serveur (« mean|prix » devient « Moyenne · prix »). */
+export function seriesLabel(t: TFunction, name: string): string {
+  if (!name.includes("|")) return name;
+  const [fn, col] = name.split("|");
+  return fn === "count" ? t("data.charts.rows") : `${t(`data.charts.fns.${fn}`)} · ${col}`;
+}
 
 /** Titre lisible proposé pour un graphique, à partir de sa définition. */
 export function chartTitle(t: TFunction, s: ChartSpec): string {
-  const m = s.metric ?? { fn: "count" };
-  const what = m.fn === "count" ? t("data.charts.titles.count") : t("data.charts.titles.metric", { fn: t(`data.charts.fns.${m.fn}`).toLowerCase(), column: m.column });
-  if (s.kind === "scatter") return t("data.charts.titles.scatter", { x: s.x, y: s.y });
-  if (s.kind === "histogram") return t("data.charts.titles.histogram", { x: s.x });
-  if (s.kind === "line" || s.kind === "area") return t("data.charts.titles.over", { what, x: s.x });
-  return t("data.charts.titles.by", { what, x: s.x });
+  const ms = s.metrics?.length ? s.metrics : [s.metric ?? { fn: "count" }];
+  const one = (m: Metric) => (m.fn === "count" ? t("data.charts.titles.count") : m.fn === "raw" ? String(m.column) : t("data.charts.titles.metric", { fn: t(`data.charts.fns.${m.fn}`).toLowerCase(), column: m.column }));
+  const what = ms.map(one).join(", ");
+  const x = s.x ?? "";
+  if (s.kind === "scatter") return t("data.charts.titles.scatter", { x, y: s.y });
+  if (s.kind === "histogram") return t("data.charts.titles.histogram", { x });
+  if (s.kind === "boxplot") return x ? t("data.charts.titles.boxplotBy", { y: s.y, x }) : t("data.charts.titles.boxplot", { y: s.y });
+  if (s.kind === "heatmap") return t("data.charts.titles.heatmap", { what, x, y: s.y });
+  if (s.kind === "line" || s.kind === "area") return t("data.charts.titles.over", { what, x });
+  return t("data.charts.titles.by", { what, x });
 }

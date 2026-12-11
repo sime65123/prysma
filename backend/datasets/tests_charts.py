@@ -66,6 +66,83 @@ class ChartDataTests(SimpleTestCase):
             with self.assertRaises(ChartError):
                 charts.validate_spec(bad)
 
+    def test_several_measures_on_the_y_axis(self):
+        df = frame()
+        r = charts.chart_data(df, {"kind": "bar", "x": "ville", "metrics": [{"fn": "mean", "column": "prix"}, {"fn": "mean", "column": "surface"}, {"fn": "count"}]})
+        self.assertEqual([s["name"] for s in r["series"]], ["mean|prix", "mean|surface", "count|"])
+        self.assertEqual(len(r["labels"]), 3)
+        self.assertEqual(r["values"], r["series"][0]["values"])
+        self.assertEqual(r["values"], sorted(r["values"], reverse=True))
+        for bad in (
+            {"kind": "bar", "x": "ville", "metrics": [{"fn": "count"}, {"fn": "count"}]},
+            {"kind": "bar", "x": "ville", "metrics": [{"fn": "count"}, {"fn": "sum", "column": "prix"}], "series": "date"},
+            {"kind": "bar", "x": "ville", "metrics": []},
+            {"kind": "bar", "x": "ville", "metrics": [{"fn": "count"}] * 5},
+        ):
+            with self.assertRaises(ChartError):
+                charts.chart_data(df, bad)
+
+    def test_raw_values_without_calculation(self):
+        df = pd.DataFrame({"id": ["a", "b", "c", "d"], "prix": [30.0, 10.0, None, 20.0]})
+        r = charts.chart_data(df, {"kind": "bar", "x": "id", "metric": {"fn": "raw", "column": "prix"}, "limit": 2})
+        self.assertEqual((r["labels"], r["values"], r["truncated"]), (["a", "d"], [30.0, 20.0], True))
+        ln = charts.chart_data(df, {"kind": "line", "x": "id", "metric": {"fn": "raw", "column": "prix"}})
+        self.assertEqual(ln["labels"], ["a", "b", "d"])
+        with self.assertRaises(ChartError):
+            charts.chart_data(df, {"kind": "bar", "x": "id", "metric": {"fn": "raw", "column": "id"}})
+        with self.assertRaises(ChartError):
+            charts.chart_data(df, {"kind": "bar", "x": "id", "metric": {"fn": "raw", "column": "prix"}, "limit": 9999})
+
+    def test_boxplot(self):
+        df = pd.DataFrame({"g": ["a"] * 10 + ["b"] * 10, "v": list(range(10)) + [1] * 9 + [500]})
+        r = charts.chart_data(df, {"kind": "boxplot", "x": "g", "y": "v"})
+        by = {b["name"]: b for b in r["boxes"]}
+        self.assertEqual((by["a"]["median"], by["a"]["n_outliers"]), (4.5, 0))
+        self.assertEqual((by["b"]["n_outliers"], by["b"]["outliers"], by["b"]["max"]), (1, [500.0], 1.0))
+        self.assertEqual(charts.chart_data(df, {"kind": "boxplot", "y": "v"})["boxes"][0]["name"], "v")
+        with self.assertRaises(ChartError):
+            charts.chart_data(df, {"kind": "boxplot", "y": "g"})
+
+    def test_heatmap(self):
+        df = frame().assign(type=np.where(np.arange(60) % 2 == 0, "Studio", "Villa"))
+        r = charts.chart_data(df, {"kind": "heatmap", "x": "ville", "y": "type", "metric": {"fn": "count"}})
+        self.assertEqual(sum(c[2] for c in r["cells"]), 60)
+        self.assertTrue(all(0 <= c[0] < len(r["x_labels"]) and 0 <= c[1] < len(r["y_labels"]) for c in r["cells"]))
+        with self.assertRaises(ChartError):
+            charts.chart_data(df, {"kind": "heatmap", "x": "ville", "y": "ville"})
+
+    def test_scatter_colour_and_size(self):
+        df = frame()
+        r = charts.chart_data(df, {"kind": "scatter", "x": "surface", "y": "prix", "series": "ville", "size": "surface"})
+        self.assertEqual({g["name"] for g in r["groups"]}, {"Douala", "Yaoundé", "Bafoussam"})
+        self.assertEqual((len(r["points"][0]), r["sized"]), (3, True))
+        with self.assertRaises(ChartError):
+            charts.chart_data(df, {"kind": "scatter", "x": "surface", "y": "prix", "size": "ville"})
+
+    def test_filters(self):
+        df = frame()
+        def n(f):
+            return sum(charts.chart_data(df, {"kind": "bar", "x": "ville", "filters": f})["values"])
+        self.assertEqual(n([{"column": "ville", "op": "eq", "value": "Douala"}]), int((df["ville"] == "Douala").sum()))
+        self.assertEqual(n([{"column": "ville", "op": "in", "value": ["Douala", "Yaoundé"]}]), int(df["ville"].isin(["Douala", "Yaoundé"]).sum()))
+        self.assertEqual(n([{"column": "prix", "op": "gt", "value": 50000}, {"column": "ville", "op": "ne", "value": "Douala"}]), int(((df["prix"] > 50000) & (df["ville"] != "Douala")).sum()))
+        self.assertEqual(n([{"column": "ville", "op": "contains", "value": "OUA"}]), int(df["ville"].str.contains("oua", case=False).sum()))
+        self.assertEqual(n([{"column": "date", "op": "gte", "value": "2025-06-01"}]), int((df["date"] >= "2025-06-01").sum()))
+        self.assertEqual(n([{"column": "ville", "op": "notnull"}]), 60)
+        with self.assertRaises(ChartError) as ctx:
+            n([{"column": "ville", "op": "eq", "value": "Nulle part"}])
+        self.assertEqual(ctx.exception.code, "no_data")
+        for bad in ([{"column": "zz", "op": "eq", "value": 1}], [{"column": "ville", "op": "gt", "value": "x"}], [{"column": "prix", "op": "gt", "value": "abc"}], [{"column": "ville", "op": "evil"}], [{"column": "ville", "op": "in", "value": []}], "x", [{"column": "ville", "op": "eq", "value": True}], [{"column": "ville", "op": "eq", "value": "a"}] * 6):
+            with self.assertRaises(ChartError, msg=str(bad)):
+                n(bad)
+
+    def test_validate_new_keys(self):
+        ok = charts.validate_spec({"kind": "boxplot", "y": "v", "filters": [{"column": "a", "op": "eq", "value": "x"}], "metrics": [{"fn": "raw", "column": "v"}], "size": "s", "evil": 1})
+        self.assertNotIn("evil", ok)
+        for bad in ({"kind": "boxplot"}, {"kind": "heatmap", "x": "a"}, {"kind": "bar", "x": "a", "filters": [{"column": "a", "op": "zz"}]}, {"kind": "bar", "x": "a", "filters": [{"column": "a", "op": "eq", "extra": 1}]}, {"kind": "bar", "x": "a", "metrics": "x"}, {"kind": "bar", "x": "a", "metrics": [{"fn": "evil"}]}):
+            with self.assertRaises(ChartError, msg=str(bad)):
+                charts.validate_spec(bad)
+
     def test_scatter_and_histogram(self):
         df = frame()
         s = charts.chart_data(df, {"kind": "scatter", "x": "surface", "y": "prix"})

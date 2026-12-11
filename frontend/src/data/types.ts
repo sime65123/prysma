@@ -123,10 +123,13 @@ export interface CombinePreview {
   n_cols: number;
 }
 
+export type Box = { name: string; min: number; q1: number; median: number; q3: number; max: number; count: number; outliers: number[]; n_outliers: number };
 export type ChartData =
   | { kind: "bar" | "pie" | "line" | "area"; labels: (string | number)[]; values: number[]; truncated?: boolean; series?: { name: string; values: (number | null)[] }[] }
-  | { kind: "scatter"; points: [number, number][]; total: number; correlation: number | null }
-  | { kind: "histogram"; bins: { from: number; to: number; count: number }[] };
+  | { kind: "scatter"; points: number[][]; total: number; correlation: number | null; sized?: boolean; groups?: { name: string; points: number[][] }[] }
+  | { kind: "histogram"; bins: { from: number; to: number; count: number }[] }
+  | { kind: "boxplot"; boxes: Box[] }
+  | { kind: "heatmap"; x_labels: string[]; y_labels: string[]; cells: [number, number, number][]; min: number; max: number };
 
 export interface SavedChart {
   id: number;
