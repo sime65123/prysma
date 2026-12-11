@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "core",
     "accounts",
     "datasets",
+    "automl",
 ]
 
 MIDDLEWARE = [
@@ -115,7 +116,7 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     # Limite les essais de connexion / d'inscription (par adresse IP).
-    "DEFAULT_THROTTLE_RATES": {"auth": os.getenv("AUTH_THROTTLE_RATE", "10/min"), "upload": os.getenv("UPLOAD_THROTTLE_RATE", "30/hour")},
+    "DEFAULT_THROTTLE_RATES": {"auth": os.getenv("AUTH_THROTTLE_RATE", "10/min"), "upload": os.getenv("UPLOAD_THROTTLE_RATE", "30/hour"), "train": os.getenv("TRAIN_THROTTLE_RATE", "20/hour")},
     # Nombre de proxys de confiance devant l'API (0 = aucun : on lit l'IP directe).
     # Derrière un hébergeur, mettre 1 ; sinon l'IP pourrait être falsifiée.
     "NUM_PROXIES": int(os.getenv("NUM_PROXIES", "0")),
@@ -178,3 +179,6 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024  # corps hors fichiers ; les fichiers 
 MAX_CHARTS_PER_DATASET = int(os.getenv("MAX_CHARTS_PER_DATASET", "30"))
 MAX_DASHBOARDS_PER_PROJECT = int(os.getenv("MAX_DASHBOARDS_PER_PROJECT", "10"))
 MAX_CHARTS_PER_DASHBOARD = int(os.getenv("MAX_CHARTS_PER_DASHBOARD", "12"))
+
+MAX_MODELS_PER_DATASET = int(os.getenv("MAX_MODELS_PER_DATASET", "10"))
+AUTOML_SYNC = False  # True : entraîne dans la requête (tests)
