@@ -154,3 +154,46 @@ export interface DashboardInfo {
   chart_ids: number[];
   charts?: SavedChart[];
 }
+
+export interface MlPlan {
+  task: "regression" | "classification";
+  rows: number;
+  target_missing: number;
+  features: string[];
+  excluded: { name: string; reason: string }[];
+  classes: string[] | null;
+  warnings: string[];
+}
+
+export type MlColumn = { kind: "number"; min: number; max: number; median: number } | { kind: "date" } | { kind: "category"; values: string[] };
+
+export interface MlModel {
+  id: string;
+  dataset: string;
+  name: string;
+  target: string;
+  status: "pending" | "running" | "done" | "failed";
+  stage: string;
+  error: { code: string; [k: string]: unknown } | null;
+  created_at: string;
+  task: "regression" | "classification" | null;
+  verdict: "good" | "fair" | "weak" | null;
+  best: string | null;
+  metrics: Record<string, number> | null;
+  rows_used?: number;
+  features?: string[];
+  excluded?: { name: string; reason: string }[];
+  models?: { name: string; family: string; cv_score?: number; best?: boolean; skipped?: boolean; failed?: boolean }[];
+  importance?: { name: string; share: number }[];
+  alerts?: string[];
+  columns?: Record<string, MlColumn>;
+  classes?: string[] | null;
+  fit?: [number, number][];
+  confusion?: { labels: string[]; matrix: number[][] };
+  seconds?: number;
+}
+
+export interface MlPrediction {
+  prediction: number | string;
+  probabilities?: { label: string; p: number }[];
+}

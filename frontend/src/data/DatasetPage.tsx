@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import ChartsPanel from "./ChartsPanel";
+import ModelsPanel from "./ModelsPanel";
 import CleanPanel from "./CleanPanel";
 import ColumnCard from "./ColumnCard";
 import "./strings";
@@ -88,7 +89,7 @@ export default function DatasetPage() {
   const navigate = useNavigate();
   const [ds, setDs] = useState<Dataset | null>(null);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState<"columns" | "clean" | "charts" | "preview">("columns");
+  const [tab, setTab] = useState<"columns" | "clean" | "charts" | "model" | "preview">("columns");
   const [clean, setClean] = useState<CleanState | null>(null);
   const [showOriginal, setShowOriginal] = useState(false);
   const [onlyIssues, setOnlyIssues] = useState(false);
@@ -276,9 +277,9 @@ export default function DatasetPage() {
 
       <div className="tabs-row">
         <div className="tabs small" role="tablist">
-          {(["columns", "clean", "charts", "preview"] as const).map((k) => (
+          {(["columns", "clean", "charts", "model", "preview"] as const).map((k) => (
             <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}>
-              {t(k === "columns" ? "data.dataset.tabColumns" : k === "clean" ? "data.clean.tab" : k === "charts" ? "data.charts.tab" : "data.dataset.tabPreview")}
+              {t(k === "columns" ? "data.dataset.tabColumns" : k === "clean" ? "data.clean.tab" : k === "charts" ? "data.charts.tab" : k === "model" ? "data.ml.tab" : "data.dataset.tabPreview")}
               {k === "clean" && clean && clean.steps.length > 0 && <span className="count-dot">{clean.steps.length}</span>}
             </button>
           ))}
@@ -314,6 +315,12 @@ export default function DatasetPage() {
       ) : tab === "charts" ? (
         clean ? (
           <ChartsPanel id={ds.id} columns={clean.profile.columns} refreshKey={`${clean.steps.length}-${clean.n_rows}-${clean.n_cols}`} />
+        ) : (
+          <p className="muted">…</p>
+        )
+      ) : tab === "model" ? (
+        clean ? (
+          <ModelsPanel id={ds.id} columns={clean.profile.columns} />
         ) : (
           <p className="muted">…</p>
         )

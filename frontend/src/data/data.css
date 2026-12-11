@@ -219,3 +219,17 @@ label.check { display: flex; align-items: center; gap: 8px; align-self: end; min
 .metrics > .btn { justify-self: start; }
 .manual .opts input[type=number], .manual .opts input[type=text], .manual .opts input:not([type]) { font: inherit; min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--rule); background: var(--glass-bg); color: var(--ink); max-width: 100%; }
 .manual .opts input[type=number] { width: 110px; }
+
+.verdict { display: grid; gap: 2px; padding: 14px 18px; border-radius: 18px; border: 2px solid var(--rule); }
+.verdict span { color: var(--ink-soft); font-size: 0.9rem; }
+.verdict.v-good { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.verdict.v-fair { border-color: var(--beam-3); background: color-mix(in srgb, var(--beam-3) 14%, transparent); }
+.verdict.v-weak { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.ml-results { display: grid; gap: 10px; margin-top: 12px; min-width: 0; }
+.ml-results h4, .manual h4 { margin: 8px 0 0; font-size: 1rem; }
+.best-row td { font-weight: 650; }
+.plan { display: grid; gap: 10px; }
+.prediction { display: grid; gap: 4px; padding: 14px 18px; border-radius: 18px; background: color-mix(in srgb, var(--accent) 10%, var(--glass-bg)); }
+.prediction strong { font-size: 1.6rem; }
+.dataset-card.open { outline: 2px solid var(--accent); }
+.linklike { background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
